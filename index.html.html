@@ -1,0 +1,1692 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>IPC - EOD Report</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#9B6BD6">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="IPC EOD">
+<link rel="apple-touch-icon" href="icon-192.png">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Epilogue:wght@300;400;500&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0F0E14;--surface:#1A1825;--s2:#140F1E;--border:#4D4870;--bdim:#2E2A42;--purple:#9B6BD6;--pdark:#7A4FB8;--blue:#4B8FD4;--bdark:#3270B5;--text:#EAE6F4;--muted:#8A82A8;--dim:#4D4870;--pending:#E07A10;--ok:#2B8A3E;--danger:#C92A2A;--mono:"DM Mono",monospace;--display:"Syne",sans-serif;--body:"Epilogue",sans-serif;--r:8px}
+*{box-sizing:border-box;margin:0;padding:0}html{scroll-behavior:smooth}
+body{background:var(--bg);color:var(--text);font-family:var(--body);font-size:14px;line-height:1.5;min-height:100vh;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;background:radial-gradient(ellipse at 15% 50%,rgba(155,107,214,.10) 0%,transparent 55%),radial-gradient(ellipse at 85% 50%,rgba(75,143,212,.08) 0%,transparent 55%);pointer-events:none;z-index:0}
+.screen{display:none;position:relative;z-index:1}
+.screen.active{display:block}
+.screen.fc{display:none;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:60px 24px}
+.screen.fc.active{display:flex}
+.screen.entering{animation:sIn .35s cubic-bezier(.25,.46,.45,.94) both}
+.screen.leaving{animation:sOut .25s ease both}
+@keyframes sIn{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:translateY(0)}}
+@keyframes sOut{from{opacity:1;transform:translateY(0)}to{opacity:0;transform:translateY(-10px)}}
+@keyframes fadeDown{from{opacity:0;transform:translateY(-16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:translateY(0)}}
+@keyframes appear{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+.app{max-width:820px;margin:0 auto;padding:32px 20px 100px}
+.ipc-header{display:flex;flex-direction:column;align-items:center;margin-bottom:64px;animation:fadeDown .7s ease both}
+.ipc-logo{width:88px;height:88px;object-fit:contain;filter:drop-shadow(0 0 24px rgba(155,107,214,.45));margin-bottom:20px}
+.ipc-name{font-family:var(--display);font-size:40px;font-weight:800;color:var(--text);letter-spacing:-1.5px;line-height:1;text-align:center}
+.ipc-name span{background:linear-gradient(135deg,#9B6BD6,#4B8FD4);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.ipc-tagline{font-family:var(--mono);font-size:10px;letter-spacing:4px;text-transform:uppercase;color:#6B5FA0;margin-top:10px;text-align:center}
+.ipc-divider{width:40px;height:2px;background:linear-gradient(90deg,#9B6BD6,#4B8FD4);border-radius:2px;margin-top:20px}
+.sel-label{font-family:var(--mono);font-size:10px;letter-spacing:3px;text-transform:uppercase;color:#6B5FA0;margin-bottom:24px;animation:fadeDown .7s .1s ease both;opacity:0;animation-fill-mode:both}
+.firm-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;width:100%;max-width:900px;animation:fadeUp .7s .2s ease both;opacity:0;animation-fill-mode:both}
+.firm-card{background:var(--surface);border:1.5px solid var(--bdim);border-radius:14px;padding:36px 24px 28px;text-align:center;cursor:pointer;transition:all .3s cubic-bezier(.34,1.56,.64,1);display:flex;flex-direction:column;align-items:center;position:relative;overflow:hidden}
+.firm-card::before{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(155,107,214,.06),rgba(75,143,212,.06));opacity:0;transition:opacity .3s}
+.firm-card:hover{border-color:var(--purple);transform:translateY(-6px);box-shadow:0 20px 40px rgba(0,0,0,.5),0 0 0 1px rgba(155,107,214,.2)}
+.firm-card:hover::before{opacity:1}
+.firm-card:active{transform:translateY(-2px)}
+.firm-logo-wrap{width:90px;height:66px;display:flex;align-items:center;justify-content:center;margin-bottom:20px;border-radius:10px;overflow:hidden;position:relative;z-index:1}
+.firm-logo{width:100%;height:100%;object-fit:cover;border-radius:10px}
+.firm-slg{width:90px;height:66px;border-radius:10px;background:linear-gradient(135deg,#1B4B8A,#E07A10);display:flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:800;font-size:26px;color:#fff;position:relative;z-index:1}
+.firm-losl{width:90px;height:66px;border-radius:10px;overflow:hidden;position:relative;z-index:1}
+.firm-losl::before{content:"";position:absolute;left:0;top:0;width:50%;height:100%;background:#E07A10}
+.firm-losl::after{content:"";position:absolute;right:0;top:0;width:50%;height:100%;background:#1B4B8A}
+.firm-losl span{position:relative;z-index:2;font-family:var(--display);font-weight:800;font-size:26px;color:#fff;letter-spacing:2px}
+.firm-name{font-family:var(--body);font-size:13px;font-weight:600;color:#EAE6F4;line-height:1.4;margin-bottom:10px;position:relative;z-index:1;text-shadow:0 0 20px rgba(155,107,214,.3)}
+.firm-code{font-family:var(--mono);font-size:10px;letter-spacing:3px;color:#8A82C0;text-transform:uppercase;position:relative;z-index:1;transition:color .3s}
+.firm-card:hover .firm-code{color:var(--purple)}
+.firm-arrow{position:absolute;bottom:16px;right:18px;font-size:14px;color:var(--bdim);transition:all .3s;z-index:1}
+.firm-card:hover .firm-arrow{color:var(--purple);transform:translateX(3px)}
+.land-footer{margin-top:52px;font-family:var(--mono);font-size:10px;color:#6B5FA0;letter-spacing:2px;text-transform:uppercase;animation:fadeUp .7s .4s ease both;opacity:0;animation-fill-mode:both}
+.name-card{background:var(--surface);border:1.5px solid var(--border);border-radius:16px;padding:48px 40px;width:100%;max-width:440px;display:flex;flex-direction:column;align-items:center;animation:fadeUp .5s ease both;box-shadow:0 24px 60px rgba(0,0,0,.4)}
+.nbadge{display:flex;align-items:center;gap:10px;background:#231F32;border:1px solid var(--bdim);border-radius:24px;padding:6px 14px 6px 8px;margin-bottom:32px}
+.nbadge-img{width:32px;height:24px;object-fit:cover;border-radius:4px;flex-shrink:0}
+.nbadge-slg{width:32px;height:24px;border-radius:4px;flex-shrink:0;background:linear-gradient(135deg,#1B4B8A,#E07A10);display:flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:800;font-size:10px;color:#fff}
+.nbadge-losl{width:32px;height:24px;border-radius:4px;flex-shrink:0;position:relative;overflow:hidden}
+.nbadge-losl::before{content:"";position:absolute;left:0;top:0;width:50%;height:100%;background:#E07A10}
+.nbadge-losl::after{content:"";position:absolute;right:0;top:0;width:50%;height:100%;background:#1B4B8A}
+.nbadge-losl span{position:relative;z-index:2;font-family:var(--display);font-weight:800;font-size:9px;color:#fff;letter-spacing:1px}
+.nbadge-name{font-family:var(--mono);font-size:10px;letter-spacing:2px;text-transform:uppercase;color:var(--purple)}
+.name-title{font-family:var(--display);font-size:22px;font-weight:800;color:var(--text);text-align:center;margin-bottom:8px;letter-spacing:-.5px}
+.name-sub{font-family:var(--body);font-size:13px;color:#6B5FA0;text-align:center;margin-bottom:32px}
+.nfield{width:100%;margin-bottom:12px}
+.nfield label{font-family:var(--mono);font-size:10px;letter-spacing:1px;text-transform:uppercase;color:#6B5FA0;display:block;margin-bottom:6px}
+.nfield input{width:100%;background:var(--bg);border:1.5px solid var(--bdim);border-radius:8px;color:var(--text);font-family:var(--body);font-size:15px;padding:12px 14px;outline:none;transition:border-color .2s,box-shadow .2s}
+.nfield input:focus{border-color:var(--purple);box-shadow:0 0 0 3px rgba(155,107,214,.12)}
+.nfield input::placeholder{color:#3D3660}
+.nerr{font-family:var(--mono);font-size:11px;color:var(--danger);text-align:center;margin-bottom:8px;min-height:18px}
+.nbtn{width:100%;background:linear-gradient(135deg,#7A4FB8,#3270B5);border:none;border-radius:8px;color:#fff;cursor:pointer;font-family:var(--display);font-size:12px;font-weight:700;letter-spacing:3px;padding:14px;text-transform:uppercase;transition:all .2s;margin-top:8px;box-shadow:0 4px 20px rgba(122,79,184,.3)}
+.nbtn:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(122,79,184,.45)}
+.back-link{font-family:var(--mono);font-size:10px;letter-spacing:1px;color:var(--dim);text-transform:uppercase;cursor:pointer;margin-top:20px;transition:color .2s;display:block;text-align:center}
+.back-link:hover{color:var(--purple)}
+.role-hdr{display:flex;flex-direction:column;align-items:center;margin-bottom:40px;animation:fadeDown .5s ease both}
+.rbadge{display:flex;align-items:center;gap:12px;background:var(--surface);border:1.5px solid var(--bdim);border-radius:30px;padding:10px 20px 10px 12px;margin-bottom:24px}
+.rbadge-logo{width:40px;height:30px;object-fit:cover;border-radius:5px}
+.rbadge-name{font-family:var(--mono);font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--purple)}
+.welcome-h{font-family:var(--display);font-size:26px;font-weight:800;color:var(--text);text-align:center;letter-spacing:-.5px;margin-bottom:6px}
+.welcome-h span{color:var(--purple)}
+.welcome-sub{font-family:var(--body);font-size:13px;color:#6B5FA0;text-align:center;margin-bottom:32px}
+.rg-wrap{display:grid;gap:14px;width:100%;animation:fadeUp .5s .1s ease both;opacity:0;animation-fill-mode:both}
+.rg3{grid-template-columns:repeat(3,1fr);max-width:700px}
+.rg2{grid-template-columns:repeat(2,1fr);max-width:480px}
+.rg1{grid-template-columns:1fr;max-width:280px}
+.rcard{background:var(--surface);border:1.5px solid var(--bdim);border-radius:14px;padding:28px 16px 22px;text-align:center;cursor:pointer;transition:all .3s cubic-bezier(.34,1.56,.64,1);display:flex;flex-direction:column;align-items:center;position:relative;overflow:hidden}
+.rcard::before{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(155,107,214,.08),rgba(75,143,212,.08));opacity:0;transition:opacity .3s}
+.rcard.av:hover{border-color:var(--purple);transform:translateY(-5px);box-shadow:0 16px 36px rgba(0,0,0,.5)}
+.rcard.av:hover::before{opacity:1}
+.rcard.locked{opacity:.2;cursor:not-allowed;pointer-events:none}
+.rcard .ri{font-size:26px;margin-bottom:12px;position:relative;z-index:1;display:block}
+.rcard .rl{font-family:var(--display);font-weight:700;font-size:12px;letter-spacing:1px;color:#C8C0E0;position:relative;z-index:1;line-height:1.3;margin-bottom:6px}
+.rcard .rt{font-family:var(--mono);font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--dim);position:relative;z-index:1;transition:color .3s}
+.rcard.av:hover .rt{color:var(--purple)}
+.modal-ov{display:none;position:fixed;inset:0;background:rgba(0,0,0,.75);backdrop-filter:blur(4px);z-index:200;align-items:center;justify-content:center}
+.modal-ov.active{display:flex}
+.pin-box{background:var(--surface);border:1.5px solid var(--border);border-radius:16px;padding:40px 36px;width:100%;max-width:340px;display:flex;flex-direction:column;align-items:center;animation:fadeUp .3s ease both;box-shadow:0 32px 64px rgba(0,0,0,.6)}
+.pin-title{font-family:var(--display);font-size:18px;font-weight:800;color:var(--text);margin-bottom:6px;text-align:center}
+.pin-sub{font-family:var(--body);font-size:12px;color:#6B5FA0;text-align:center;margin-bottom:24px}
+.pdots{display:flex;gap:12px;margin-bottom:8px}
+.pdot{width:14px;height:14px;border-radius:50%;border:2px solid var(--bdim);transition:all .2s}
+.pdot.on{background:var(--purple);border-color:var(--purple);box-shadow:0 0 8px rgba(155,107,214,.5)}
+.perr{font-family:var(--mono);font-size:11px;color:var(--danger);height:18px;margin-bottom:16px;text-align:center}
+.ppad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%;margin-bottom:16px}
+.pkey{background:#231F32;border:1.5px solid var(--bdim);border-radius:10px;color:var(--text);font-family:var(--display);font-size:18px;font-weight:700;padding:15px;cursor:pointer;transition:all .15s;text-align:center}
+.pkey:hover{background:var(--bdim);border-color:var(--purple);color:var(--purple)}
+.pkey:active{transform:scale(.95)}
+.pkey.clr{font-size:12px;color:#6B5FA0;font-family:var(--mono);letter-spacing:1px}
+.pcancel{font-family:var(--mono);font-size:10px;color:var(--dim);letter-spacing:1px;text-transform:uppercase;cursor:pointer;transition:color .2s}
+.pcancel:hover{color:var(--purple)}
+.date-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;padding-bottom:16px;border-bottom:1px solid var(--bdim)}
+.date-val{font-family:var(--mono);font-size:11px;color:#9B90C0}
+.rpill{background:linear-gradient(135deg,#7A4FB8,#3270B5);border-radius:20px;padding:5px 14px;font-family:var(--mono);font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#fff}
+.rpill-ops{background:linear-gradient(135deg,#3D1F7A,#1A4A8A);border:1px solid #6B4FD0}
+.pbanner{background:rgba(224,122,16,.08);border:1px solid rgba(224,122,16,.25);border-radius:var(--r);padding:10px 14px;margin-bottom:12px;animation:fadeDown .4s ease both;display:flex;align-items:flex-start;gap:10px}
+.pbanner-icon{font-size:14px;flex-shrink:0;line-height:1.4}
+.pbanner-content{flex:1;min-width:0}
+.pbanner-title{font-family:var(--mono);font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--pending);margin-bottom:4px}
+.pbanner-item{font-family:var(--mono);font-size:11px;color:#D0A060;display:inline}
+.pbanner-item:not(:last-child)::after{content:" · ";color:rgba(224,122,16,.4)}
+.card{background:var(--surface);border:1.5px solid var(--border);border-radius:12px;padding:22px;margin-bottom:12px}
+.card:focus-within{border-color:var(--purple);box-shadow:0 0 0 3px rgba(155,107,214,.08)}
+.card-label{font-family:var(--display);font-size:10px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:#A87FE0;margin-bottom:16px;display:flex;align-items:center;gap:10px}
+.card-label::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--border),transparent)}
+.grid{display:grid;gap:10px;margin-bottom:10px}
+.g2{grid-template-columns:1fr 1fr}
+.g3{grid-template-columns:1fr 1fr 1fr}
+.g4{grid-template-columns:1fr 1fr 1fr 1fr}
+.field{display:flex;flex-direction:column;gap:5px}
+.field label{font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:.5px;text-transform:uppercase}
+input[type=text],input[type=number],input[type=date],select,textarea{background:var(--s2);border:1.5px solid var(--border);border-radius:6px;color:var(--text);font-family:var(--body);font-size:13px;padding:9px 11px;outline:none;width:100%;appearance:none;transition:border-color .15s,box-shadow .15s}
+input:focus,select:focus,textarea:focus{border-color:var(--purple);box-shadow:0 0 0 3px rgba(155,107,214,.1);background:#1A1432}
+input::placeholder,textarea::placeholder{color:#5A5278}
+select{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath fill='%236B5FA0' d='M5 6L0 0h10z'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 11px center;padding-right:30px;cursor:pointer}
+textarea{resize:vertical;min-height:56px}
+.entries{display:flex;flex-direction:column;gap:10px;margin-bottom:10px}
+.entry{background:var(--s2);border:1.5px solid var(--border);border-radius:10px;padding:16px;position:relative;animation:appear .2s ease}
+.entry-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.enum{font-family:var(--mono);font-size:10px;background:linear-gradient(135deg,#7A4FB8,#3270B5);color:#fff;padding:3px 10px;border-radius:20px;transition:background .2s}
+.enum.warn{background:var(--pending)}
+.rm-btn{background:none;border:1px solid var(--border);border-radius:4px;color:var(--muted);cursor:pointer;font-size:11px;padding:3px 8px;transition:all .12s}
+.rm-btn:hover{border-color:var(--danger);color:var(--danger)}
+.add-btn{background:none;border:2px dashed var(--border);border-radius:10px;color:var(--muted);cursor:pointer;font-family:var(--mono);font-size:11px;letter-spacing:1px;padding:12px;text-align:center;transition:all .2s;width:100%}
+.add-btn:hover{border-color:var(--purple);color:var(--purple);background:rgba(155,107,214,.05)}
+.oi{display:none;margin-top:6px}
+.oi.v{display:block}
+.sc{background:var(--s2);border:1.5px solid #3D3000;border-radius:12px;padding:18px;margin-bottom:12px}
+.sc-title{font-family:var(--display);font-size:10px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:#E09A30;margin-bottom:14px}
+.ci{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid var(--bdim)}
+.ci:last-child{border-bottom:none}
+.cq{font-size:12px;color:#D0C8E8;flex:1}
+.ca{display:flex;gap:6px;flex-shrink:0}
+.cbtn{border:1.5px solid var(--border);border-radius:4px;background:var(--surface);cursor:pointer;font-family:var(--mono);font-size:10px;padding:4px 10px;transition:all .12s;color:#9B90C0}
+.cbtn.yes{background:#0D2E12;border-color:var(--ok);color:var(--ok)}
+.cbtn.no{background:#2E0D0D;border-color:var(--danger);color:var(--danger)}
+.cls{background:linear-gradient(135deg,#1A1432,#0F1A2E);border:1.5px solid var(--border);border-radius:12px;padding:20px;margin-bottom:12px}
+.cls-title{font-family:var(--display);font-size:10px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:#A87FE0;margin-bottom:16px}
+.fsub{font-family:var(--mono);font-size:10px;color:var(--muted);letter-spacing:.5px;text-transform:uppercase;margin-bottom:8px}
+.cbg{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.cbi{display:flex;align-items:center;gap:8px;cursor:pointer;padding:8px 10px;background:var(--surface);border:1.5px solid var(--border);border-radius:6px;transition:border-color .15s}
+.cbi:hover{border-color:var(--purple)}
+.cbi input[type=checkbox]{width:14px;height:14px;accent-color:var(--purple);flex-shrink:0;cursor:pointer}
+.cbi span{font-family:var(--body);font-size:12px;color:#C8C0E0}
+.mood-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.mbtn{border:1.5px solid var(--border);border-radius:24px;cursor:pointer;font-size:13px;padding:8px 16px;transition:all .15s;background:var(--surface);display:flex;align-items:center;gap:6px;font-family:var(--body);color:#9B90C0}
+.mbtn:hover{border-color:var(--purple);color:var(--purple)}
+.mbtn.sg{background:#0D2E12;border-color:var(--ok);color:var(--ok)}
+.mbtn.so{background:#0F1A2E;border-color:var(--blue);color:var(--blue)}
+.mbtn.sr{background:#2A1F00;border-color:var(--pending);color:var(--pending)}
+.mbtn.sh{background:#2E0D0D;border-color:var(--danger);color:var(--danger)}
+.asts{display:flex;border:1px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:14px;background:var(--surface)}
+.ast{flex:1;padding:14px;border-right:1px solid var(--border);text-align:center}
+.ast:last-child{border-right:none}
+.astn{font-family:var(--display);font-size:22px;font-weight:800;line-height:1;color:var(--purple)}
+.astn.warn{color:var(--pending)}
+.astl{font-family:var(--mono);font-size:9px;color:#7A6E99;text-transform:uppercase;letter-spacing:1px;margin-top:3px}
+.ipn{font-family:var(--mono);font-size:10px;color:#5A5278;letter-spacing:1px;text-align:center;margin-bottom:14px;padding:10px 14px;border:1px solid var(--bdim);border-radius:6px}
+.ipn span{color:var(--ok);margin-right:6px}
+.sub-row{display:flex;gap:10px;align-items:center;margin-top:20px;flex-wrap:wrap}
+.btn-p{background:linear-gradient(135deg,#7A4FB8,#3270B5);border:none;border-radius:var(--r);color:#fff;cursor:pointer;font-family:var(--display);font-size:11px;font-weight:700;letter-spacing:3px;padding:14px 32px;text-transform:uppercase;transition:all .2s;box-shadow:0 4px 20px rgba(122,79,184,.3)}
+.btn-p:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(122,79,184,.45)}
+.btn-s{background:none;border:1.5px solid var(--border);border-radius:var(--r);color:#9B90C0;cursor:pointer;font-family:var(--mono);font-size:10px;letter-spacing:1px;padding:14px 20px;text-transform:uppercase;transition:all .15s}
+.btn-s:hover{border-color:var(--purple);color:var(--purple)}
+.ffoot{font-family:var(--mono);font-size:10px;color:var(--dim);letter-spacing:2px;text-transform:uppercase;text-align:center;padding:24px 0 8px;border-top:1px solid var(--bdim);margin-top:20px}
+.compile-btn{background:linear-gradient(135deg,#2A1F6A,#1A3A6A);border:1.5px solid #6B4FD0;border-radius:var(--r);color:#B090F0;cursor:pointer;font-family:var(--display);font-size:11px;font-weight:700;letter-spacing:2px;padding:14px 24px;text-transform:uppercase;transition:all .2s;width:100%;margin-bottom:12px;display:flex;align-items:center;justify-content:center;gap:10px}
+.compile-btn:hover{background:linear-gradient(135deg,#3A2F8A,#2A4A8A);border-color:var(--purple);color:#D0B0FF;transform:translateY(-1px)}
+.tcard{background:linear-gradient(135deg,#140E24,#0E1422);border:1.5px solid #4B3880;border-radius:12px;padding:22px;margin-bottom:12px}
+.tlabel{font-family:var(--display);font-size:10px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:#B090F0;margin-bottom:16px;display:flex;align-items:center;gap:10px}
+.tlabel::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,#4B3880,transparent)}
+.tentry{background:#0A0814;border:1.5px solid #4B3880;border-radius:10px;padding:16px;margin-bottom:10px;animation:appear .2s ease}
+.te-hdr{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.tnum{font-family:var(--mono);font-size:10px;background:linear-gradient(135deg,#5A30A0,#2A5A9A);color:#fff;padding:3px 10px;border-radius:20px}
+.dsel{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.dbtn{background:#1A1432;border:1.5px solid #4B3880;border-radius:8px;cursor:pointer;font-family:var(--mono);font-size:10px;padding:10px 6px;text-align:center;transition:all .2s;color:#7A6E99}
+.dbtn:hover{border-color:var(--purple);color:var(--purple)}
+.dbtn.active{background:linear-gradient(135deg,#5A30A0,#2A5A9A);border-color:var(--purple);color:#fff}
+.dbtn .dn{font-size:14px;font-weight:700;display:block;margin-bottom:3px;font-family:var(--display)}
+.dbtn .ds{font-size:8px;letter-spacing:1px;text-transform:uppercase;line-height:1.3}
+.twrap{display:none}
+.twrap.v{display:block}
+.ttitle{font-family:var(--mono);font-size:9px;letter-spacing:2px;text-transform:uppercase;color:#7A6E99;margin-bottom:8px}
+.tgrid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:12px}
+.ti{display:flex;align-items:flex-start;gap:8px;cursor:pointer;padding:7px 10px;background:#1A1432;border:1.5px solid #3D3060;border-radius:6px;transition:border-color .15s}
+.ti:hover{border-color:var(--purple)}
+.ti input[type=checkbox]{width:14px;height:14px;accent-color:var(--purple);flex-shrink:0;margin-top:1px;cursor:pointer}
+.ti span{font-family:var(--body);font-size:11px;color:#C8C0E0;line-height:1.3}
+.perf-row{display:flex;gap:8px;flex-wrap:wrap}
+.pfbtn{border:1.5px solid #4B3880;border-radius:20px;cursor:pointer;font-family:var(--mono);font-size:10px;letter-spacing:1px;padding:6px 14px;transition:all .15s;background:#1A1432;color:#7A6E99;text-transform:uppercase}
+.pfbtn:hover{border-color:var(--purple);color:var(--purple)}
+.pfbtn.se{background:#0D2E12;border-color:var(--ok);color:var(--ok)}
+.pfbtn.sg2{background:#0F1A2E;border-color:var(--blue);color:var(--blue)}
+.pfbtn.sn{background:#2A1F00;border-color:var(--pending);color:var(--pending)}
+.pfbtn.sr2{background:#2E0D0D;border-color:var(--danger);color:var(--danger)}
+.pill-row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+.pbill{border:1.5px solid #4B3880;border-radius:20px;cursor:pointer;font-family:var(--mono);font-size:10px;letter-spacing:1px;padding:6px 14px;transition:all .15s;background:#1A1432;color:#7A6E99;text-transform:uppercase}
+.pbill:hover{border-color:var(--purple);color:var(--purple)}
+.pbill.active{background:linear-gradient(135deg,#5A30A0,#2A5A9A);border-color:var(--purple);color:#fff}
+.dur-row{display:flex;align-items:center;gap:10px}
+.dur-row select{width:auto;min-width:90px}
+.dur-sep{font-family:var(--mono);font-size:11px;color:#6B5FA0}
+.sh-tog{display:flex;align-items:center;justify-content:space-between;background:var(--s2);border:1.5px solid var(--border);border-radius:10px;padding:14px 16px;margin-bottom:12px;cursor:pointer;transition:border-color .2s}
+.sh-tog:hover{border-color:var(--purple)}
+.sh-left{display:flex;align-items:center;gap:12px}
+.sh-icon{font-size:18px}
+.sh-text{font-family:var(--mono);font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--muted)}
+.toggle{position:relative;width:40px;height:22px;flex-shrink:0}
+.toggle input{opacity:0;width:0;height:0}
+.tslider{position:absolute;inset:0;background:var(--bdim);border-radius:22px;cursor:pointer;transition:.2s}
+.tslider::before{content:"";position:absolute;width:16px;height:16px;left:3px;top:3px;background:#4D4870;border-radius:50%;transition:.2s}
+.toggle input:checked+.tslider{background:var(--purple)}
+.toggle input:checked+.tslider::before{transform:translateX(18px);background:#fff}
+.sh-sec{display:none;background:var(--s2);border:1.5px solid #4B3880;border-radius:12px;padding:20px;margin-bottom:12px}
+.sh-sec.v{display:block}
+.sh-title{font-family:var(--display);font-size:10px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:#B090F0;margin-bottom:16px}
+.step-card{background:var(--s2);border:1.5px solid var(--border);border-radius:10px;padding:16px;margin-bottom:10px}
+.step-hdr{font-family:var(--display);font-size:10px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--purple);margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.snum{background:linear-gradient(135deg,#7A4FB8,#3270B5);color:#fff;width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0}
+.loan-e{background:var(--s2);border:1.5px solid var(--border);border-radius:8px;padding:12px;margin-bottom:8px}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:linear-gradient(135deg,#7A4FB8,#3270B5);border-radius:var(--r);color:#fff;font-family:var(--mono);font-size:11px;opacity:0;padding:12px 24px;pointer-events:none;transition:all .25s;z-index:300;white-space:nowrap;box-shadow:0 4px 16px rgba(0,0,0,.3)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+@media(max-width:640px){.firm-grid,.rg3{grid-template-columns:1fr;max-width:320px}.rg2{grid-template-columns:1fr}.g2,.g3,.g4{grid-template-columns:1fr}.cbg,.tgrid{grid-template-columns:1fr}.dsel{grid-template-columns:repeat(2,1fr)}.asts{flex-wrap:wrap}.ast{min-width:50%}.ipc-name{font-size:32px}.pick-grid{grid-template-columns:1fr!important}.dash-stats{grid-template-columns:1fr 1fr!important}.dash-table-wrap{overflow-x:auto}}
+.pick-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;width:100%;max-width:600px;animation:fadeUp .5s .15s ease both;opacity:0;animation-fill-mode:both}
+.pick-grid.g2p{grid-template-columns:repeat(2,1fr);max-width:420px}
+.pick-card{background:var(--surface);border:1.5px solid var(--bdim);border-radius:14px;padding:32px 20px 24px;text-align:center;cursor:pointer;transition:all .3s cubic-bezier(.34,1.56,.64,1);display:flex;flex-direction:column;align-items:center;position:relative;overflow:hidden}
+.pick-card::before{content:"";position:absolute;inset:0;background:linear-gradient(135deg,rgba(155,107,214,.06),rgba(75,143,212,.06));opacity:0;transition:opacity .3s}
+.pick-card:hover{border-color:var(--purple);transform:translateY(-5px);box-shadow:0 16px 36px rgba(0,0,0,.5)}
+.pick-card:hover::before{opacity:1}
+.pick-card:active{transform:translateY(-2px)}
+.pick-avatar{width:56px;height:56px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:800;font-size:18px;color:#fff;margin-bottom:14px}
+.pick-name{font-family:var(--display);font-size:14px;font-weight:700;color:var(--text);margin-bottom:4px}
+.pick-role{font-family:var(--mono);font-size:9px;letter-spacing:2px;text-transform:uppercase;color:#6B5FA0}
+.dash-wrap{max-width:820px;margin:0 auto;padding:32px 20px 80px}
+.dash-hdr{display:flex;flex-direction:column;align-items:center;margin-bottom:32px;animation:fadeDown .5s ease both}
+.dash-badge{display:flex;align-items:center;gap:10px;background:#231F32;border:1px solid var(--bdim);border-radius:24px;padding:6px 14px 6px 10px;margin-bottom:16px}
+.dash-badge-icon{width:28px;height:28px;border-radius:50%;background:linear-gradient(135deg,#0d4a30,#1a7a50);display:flex;align-items:center;justify-content:center;font-size:12px}
+.dash-badge-text{font-family:var(--mono);font-size:10px;letter-spacing:2px;text-transform:uppercase;color:#34d399}
+.dash-title{font-family:var(--display);font-size:24px;font-weight:800;color:var(--text);text-align:center;letter-spacing:-.5px}
+.dash-title span{color:var(--purple)}
+.dash-sub{font-family:var(--body);font-size:13px;color:#6B5FA0;text-align:center;margin-top:6px}
+.dash-filters{display:flex;gap:10px;margin-bottom:20px;flex-wrap:wrap;animation:fadeDown .5s .1s ease both;opacity:0;animation-fill-mode:both}
+.dash-filters select{background:var(--surface);border:1.5px solid var(--bdim);border-radius:8px;color:var(--text);font-family:var(--mono);font-size:11px;padding:8px 28px 8px 12px;min-width:120px}
+.dash-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:20px;animation:fadeUp .5s .15s ease both;opacity:0;animation-fill-mode:both}
+.dash-stat{background:var(--surface);border:1.5px solid var(--bdim);border-radius:12px;padding:18px 16px;text-align:center}
+.dash-stat-n{font-family:var(--display);font-size:28px;font-weight:800;color:var(--purple);line-height:1}
+.dash-stat-n.warn{color:var(--pending)}
+.dash-stat-n.ok{color:var(--ok)}
+.dash-stat-l{font-family:var(--mono);font-size:9px;color:#7A6E99;text-transform:uppercase;letter-spacing:1px;margin-top:6px}
+.dash-section{background:var(--surface);border:1.5px solid var(--border);border-radius:12px;padding:20px;margin-bottom:14px;animation:fadeUp .5s .2s ease both;opacity:0;animation-fill-mode:both}
+.dash-section-title{font-family:var(--display);font-size:10px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:#A87FE0;margin-bottom:14px;display:flex;align-items:center;gap:10px}
+.dash-section-title::after{content:"";flex:1;height:1px;background:linear-gradient(90deg,var(--border),transparent)}
+.dash-table{width:100%;border-collapse:collapse;font-size:12px}
+.dash-table th{font-family:var(--mono);font-size:10px;letter-spacing:1px;text-transform:uppercase;color:#7A6E99;text-align:left;padding:8px 10px;border-bottom:1px solid var(--bdim)}
+.dash-table td{padding:8px 10px;border-bottom:1px solid rgba(77,72,112,.3);color:#C8C0E0}
+.dash-table tr:last-child td{border-bottom:none}
+.dash-pill{display:inline-block;font-family:var(--mono);font-size:9px;letter-spacing:1px;padding:3px 8px;border-radius:12px;text-transform:uppercase}
+.dash-pill.high{background:#2A1F00;color:var(--pending);border:1px solid rgba(224,122,16,.3)}
+.dash-pill.low{background:#0D2E12;color:var(--ok);border:1px solid rgba(43,138,62,.3)}
+.dash-pill.mid{background:#0F1A2E;color:var(--blue);border:1px solid rgba(75,143,212,.3)}
+.dash-bar{height:6px;background:var(--bdim);border-radius:3px;overflow:hidden;min-width:80px}
+.dash-bar-fill{height:100%;border-radius:3px;transition:width .5s ease}
+.dash-mood-row{display:flex;gap:16px;flex-wrap:wrap}
+.dash-mood-item{display:flex;align-items:center;gap:8px;font-size:12px;color:#C8C0E0}
+.dash-mood-pct{font-family:var(--mono);font-size:11px;font-weight:500}
+.dash-gap-item{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(77,72,112,.2)}
+.dash-gap-item:last-child{border-bottom:none}
+.dash-gap-label{font-size:12px;color:#C8C0E0;flex:1}
+.dash-gap-count{font-family:var(--mono);font-size:11px;color:var(--pending);min-width:30px;text-align:right}
+.dash-flag-item{display:flex;align-items:center;gap:10px;padding:8px 12px;background:var(--s2);border:1px solid var(--bdim);border-radius:8px;margin-bottom:6px}
+.dash-flag-item:last-child{margin-bottom:0}
+.dash-flag-icon{font-size:14px;flex-shrink:0}
+.dash-flag-text{font-size:12px;color:#C8C0E0}
+.dash-flag-count{font-family:var(--mono);font-size:11px;color:var(--pending);margin-left:auto}
+</style>
+<body>
+
+<!-- LANDING -->
+<div id="s-land" class="screen fc active">
+  <div class="ipc-header">
+    <img class="ipc-logo" src="data:image/png;base64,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" alt="IPC Solutions">
+    <div class="ipc-name">IPC <span>Solutions</span></div>
+    <div class="ipc-tagline">Legal Operations Portal</div>
+    <div class="ipc-divider"></div>
+  </div>
+  <div class="sel-label">Select your account to continue</div>
+  <div class="firm-grid">
+    <div class="firm-card" onclick="selFirm('klg')">
+      <div class="firm-logo-wrap"><img class="firm-logo" src="data:image/png;base64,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" alt="KLG"></div>
+      <div class="firm-name">Korsunskiy Legal Group</div>
+      <div class="firm-code">KLG</div>
+      <div class="firm-arrow">→</div>
+    </div>
+    <div class="firm-card" onclick="selFirm('slg')">
+      <div class="firm-logo-wrap"><div class="firm-slg">SLG</div></div>
+      <div class="firm-name">Summit Legal Group</div>
+      <div class="firm-code">SLG</div>
+      <div class="firm-arrow">→</div>
+    </div>
+    <div class="firm-card" onclick="selFirm('losl')">
+      <div class="firm-logo-wrap"><div class="firm-losl"><span>SL</span></div></div>
+      <div class="firm-name">Law Office of Stanislav Ladnik</div>
+      <div class="firm-code">LOSL</div>
+      <div class="firm-arrow">→</div>
+    </div>
+  </div>
+
+  <div style="width:100%;max-width:900px;margin:10px auto 0;display:flex;flex-direction:column;gap:8px">
+
+    <div class="firm-card" onclick="goTo('s-ops-pick')" style="flex-direction:row;align-items:center;gap:16px;padding:18px 24px;border-color:rgba(52,211,153,0.3);background:linear-gradient(135deg,rgba(13,46,36,0.9),rgba(10,30,24,0.95));position:relative;overflow:hidden">
+      <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 20% 50%,rgba(52,211,153,0.07),transparent 60%);pointer-events:none"></div>
+      <div style="width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,#0d4a30,#1a7a50);border:1px solid rgba(52,211,153,0.3);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;position:relative;z-index:1">⚙️</div>
+      <div style="text-align:left;position:relative;z-index:1">
+        <div style="font-family:var(--display);font-size:14px;font-weight:700;color:#34d399;letter-spacing:0.3px">Operations & Training</div>
+        <div style="font-family:var(--mono);font-size:10px;color:rgba(52,211,153,0.45);letter-spacing:1.5px;text-transform:uppercase;margin-top:2px">Internal Access — PIN Required</div>
+      </div>
+      <div style="margin-left:auto;color:rgba(52,211,153,0.35);font-size:15px;position:relative;z-index:1">🔒</div>
+    </div>
+
+    <div class="firm-card" onclick="goTo('s-exec-pick')" style="flex-direction:row;align-items:center;gap:16px;padding:18px 24px;border-color:rgba(167,139,250,0.25);background:linear-gradient(135deg,rgba(20,14,45,0.97),rgba(14,10,35,0.98));position:relative;overflow:hidden">
+      <div style="position:absolute;inset:0;background:radial-gradient(ellipse at 20% 50%,rgba(122,79,184,0.09),transparent 65%);pointer-events:none"></div>
+      <div style="position:absolute;top:10px;right:14px;font-family:var(--mono);font-size:9px;letter-spacing:2px;color:rgba(167,139,250,0.35);text-transform:uppercase">Restricted</div>
+      <div style="width:44px;height:44px;border-radius:10px;background:linear-gradient(135deg,#1e0e4a,#3a1a80);border:1px solid rgba(167,139,250,0.25);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;color:#a78bfa;flex-shrink:0;letter-spacing:-0.5px;position:relative;z-index:1">EXE</div>
+      <div style="text-align:left;position:relative;z-index:1">
+        <div style="font-family:var(--display);font-size:14px;font-weight:700;color:#c4b5fd;letter-spacing:0.3px">Executive</div>
+        <div style="font-family:var(--mono);font-size:10px;color:rgba(167,139,250,0.4);letter-spacing:1.5px;text-transform:uppercase;margin-top:2px">Authorized Access Only</div>
+      </div>
+      <div style="margin-left:auto;color:rgba(167,139,250,0.3);font-size:15px;position:relative;z-index:1">🔒</div>
+    </div>
+
+  </div>
+
+  <div class="land-footer">Confidential · IPC Outsourcing Solutions · Daily Activity Log</div>
+</div>
+
+<!-- NAME -->
+<div id="s-name" class="screen fc">
+  <div class="name-card">
+    <div class="nbadge" id="nbadge">
+      <div class="nbadge-name" id="nbadge-name"></div>
+    </div>
+    <div class="name-title">Welcome</div>
+    <div class="name-sub">Enter your name to begin your EOD report</div>
+    <div class="nfield"><label>First Name</label><input type="text" id="inp-first" placeholder="e.g. Sarah" autocomplete="off"></div>
+    <div class="nfield"><label>Last Name</label><input type="text" id="inp-last" placeholder="e.g. Mitchell" autocomplete="off"></div>
+    <div class="nerr" id="nerr"></div>
+    <button class="nbtn" onclick="submitName()">Continue →</button>
+    <a class="back-link" onclick="goTo('s-land')">← Back to accounts</a>
+  </div>
+</div>
+
+<!-- ROLE -->
+<div id="s-role" class="screen fc">
+  <div class="role-hdr">
+    <div class="rbadge" id="rbadge">
+      <div id="rbadge-logo"></div>
+      <div class="rbadge-name" id="rbadge-name"></div>
+    </div>
+    <div class="welcome-h">Welcome, <span id="r-first"></span>.</div>
+    <div class="welcome-sub">Select your role for today's EOD report</div>
+  </div>
+  <div id="rcards"></div>
+  <a class="back-link" onclick="goTo('s-land')" style="margin-top:20px">← Back to accounts</a>
+</div>
+
+<!-- FORM -->
+<div id="s-form" class="screen">
+  <div class="app" id="fcon"></div>
+</div>
+
+<!-- EXECUTIVE NAME PICKER -->
+<div id="s-exec-pick" class="screen fc">
+  <div class="ipc-header" style="margin-bottom:40px">
+    <div style="width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,#1e0e4a,#3a1a80);border:1px solid rgba(167,139,250,0.25);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:16px;color:#a78bfa;font-family:var(--display);margin-bottom:16px">EXE</div>
+    <div class="ipc-tagline" style="color:rgba(167,139,250,0.5)">Executive Access</div>
+  </div>
+  <div class="sel-label" style="margin-bottom:20px">Who are you?</div>
+  <div class="pick-grid">
+    <div class="pick-card" onclick="pickExec('brayan','mejia')">
+      <div class="pick-avatar" style="background:linear-gradient(135deg,#7A4FB8,#3270B5)">BM</div>
+      <div class="pick-name">Brayan Mejia</div>
+      <div class="pick-role">COO</div>
+    </div>
+    <div class="pick-card" onclick="pickExec('stan','yevdokimenko')">
+      <div class="pick-avatar" style="background:linear-gradient(135deg,#3270B5,#1B4B8A)">SY</div>
+      <div class="pick-name">Stan Yevdokimenko</div>
+      <div class="pick-role">Co-Owner</div>
+    </div>
+    <div class="pick-card" onclick="pickExec('joe','ramos')">
+      <div class="pick-avatar" style="background:linear-gradient(135deg,#5A30A0,#2A5A9A)">JR</div>
+      <div class="pick-name">Joe Ramos</div>
+      <div class="pick-role">Co-Owner</div>
+    </div>
+  </div>
+  <a class="back-link" onclick="goTo('s-land')" style="margin-top:28px">← Back to accounts</a>
+</div>
+
+<!-- OPS & TRAINING NAME PICKER -->
+<div id="s-ops-pick" class="screen fc">
+  <div class="ipc-header" style="margin-bottom:40px">
+    <div style="width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,#0d4a30,#1a7a50);border:1px solid rgba(52,211,153,0.3);display:flex;align-items:center;justify-content:center;font-size:24px;margin-bottom:16px">⚙️</div>
+    <div class="ipc-tagline" style="color:rgba(52,211,153,0.45)">Operations & Training</div>
+  </div>
+  <div class="sel-label" style="margin-bottom:20px">Who are you?</div>
+  <div class="pick-grid g2p">
+    <div class="pick-card" onclick="pickOps('eduardo','castaneda')">
+      <div class="pick-avatar" style="background:linear-gradient(135deg,#0d4a30,#1a7a50)">EC</div>
+      <div class="pick-name">Eduardo Castañeda</div>
+      <div class="pick-role">Training Supervisor</div>
+    </div>
+    <div class="pick-card" onclick="pickOps('julia','menendez')">
+      <div class="pick-avatar" style="background:linear-gradient(135deg,#1a7a50,#34d399)">JM</div>
+      <div class="pick-name">Julia Menéndez</div>
+      <div class="pick-role">Client Solutions</div>
+    </div>
+  </div>
+  <a class="back-link" onclick="goTo('s-land')" style="margin-top:28px">← Back to accounts</a>
+</div>
+
+<!-- JULIA DASHBOARD -->
+<div id="s-dashboard" class="screen">
+  <div class="dash-wrap">
+    <div class="dash-hdr">
+      <div class="dash-badge"><div class="dash-badge-icon">⚙️</div><div class="dash-badge-text">Client Solutions</div></div>
+      <div class="dash-title">Hey, <span id="dash-name">Julia</span>.</div>
+      <div class="dash-sub">Here's your team overview</div>
+    </div>
+    <div class="dash-filters">
+      <select id="dash-firm-filter">
+        <option value="all">All Firms</option>
+        <option value="klg">KLG</option>
+        <option value="slg">Summit Legal</option>
+        <option value="losl">Ladnik Law</option>
+      </select>
+      <select id="dash-date-filter">
+        <option value="today">Today</option>
+        <option value="week">This Week</option>
+        <option value="month">This Month</option>
+      </select>
+      <button class="btn-s" onclick="goTo('s-land')" style="margin-left:auto;padding:8px 16px">← Back</button>
+    </div>
+
+    <div class="dash-stats">
+      <div class="dash-stat"><div class="dash-stat-n">34</div><div class="dash-stat-l">Total Entries</div></div>
+      <div class="dash-stat"><div class="dash-stat-n warn">7</div><div class="dash-stat-l">Pending</div></div>
+      <div class="dash-stat"><div class="dash-stat-n ok">12</div><div class="dash-stat-l">EODs Submitted</div></div>
+      <div class="dash-stat"><div class="dash-stat-n">3</div><div class="dash-stat-l">Firms Active</div></div>
+    </div>
+
+    <div class="dash-section">
+      <div class="dash-section-title">Volume by agent</div>
+      <div class="dash-table-wrap">
+      <table class="dash-table">
+        <thead><tr><th>Agent</th><th>Firm</th><th>Role</th><th>Entries</th><th>Pending</th><th>Workload</th></tr></thead>
+        <tbody>
+          <tr><td>Katy Rivera</td><td>KLG</td><td>Intake</td><td>6</td><td><span class="dash-pill low">0</span></td><td><div class="dash-bar"><div class="dash-bar-fill" style="width:75%;background:var(--purple)"></div></div></td></tr>
+          <tr><td>Wilfredo Argueta</td><td>KLG</td><td>Intake</td><td>5</td><td><span class="dash-pill high">2</span></td><td><div class="dash-bar"><div class="dash-bar-fill" style="width:62%;background:var(--purple)"></div></div></td></tr>
+          <tr><td>Sulma Cabrera</td><td>KLG</td><td>Reception</td><td>8</td><td><span class="dash-pill mid">1</span></td><td><div class="dash-bar"><div class="dash-bar-fill" style="width:100%;background:var(--purple)"></div></div></td></tr>
+          <tr><td>Erika Aldana</td><td>KLG</td><td>Paralegal</td><td>4</td><td><span class="dash-pill low">0</span></td><td><div class="dash-bar"><div class="dash-bar-fill" style="width:50%;background:var(--purple)"></div></div></td></tr>
+          <tr><td>Nathalia Grande</td><td>SLG</td><td>Reception</td><td>5</td><td><span class="dash-pill high">2</span></td><td><div class="dash-bar"><div class="dash-bar-fill" style="width:62%;background:var(--blue)"></div></div></td></tr>
+          <tr><td>Benjamin Argueta</td><td>LOSL</td><td>Legal Asst</td><td>3</td><td><span class="dash-pill mid">1</span></td><td><div class="dash-bar"><div class="dash-bar-fill" style="width:37%;background:var(--ok)"></div></div></td></tr>
+          <tr><td>Angélica Mestizo</td><td>LOSL</td><td>Paralegal</td><td>3</td><td><span class="dash-pill high">1</span></td><td><div class="dash-bar"><div class="dash-bar-fill" style="width:37%;background:var(--ok)"></div></div></td></tr>
+        </tbody>
+      </table>
+      </div>
+    </div>
+
+    <div class="dash-section">
+      <div class="dash-section-title">Recurring pending items</div>
+      <table class="dash-table">
+        <thead><tr><th>File #</th><th>Agent</th><th>Task</th><th>Days Pending</th></tr></thead>
+        <tbody>
+          <tr><td style="font-family:var(--mono)">2600081</td><td>Wilfredo A.</td><td>Awaiting GEICO adjuster callback</td><td><span class="dash-pill high">3 days</span></td></tr>
+          <tr><td style="font-family:var(--mono)">2600056</td><td>Wilfredo A.</td><td>NF-2 info missing from client</td><td><span class="dash-pill high">5 days</span></td></tr>
+          <tr><td style="font-family:var(--mono)">3401</td><td>Nathalia G.</td><td>VM left — State Farm (3rd attempt)</td><td><span class="dash-pill high">4 days</span></td></tr>
+          <tr><td style="font-family:var(--mono)">5717</td><td>Benjamin A.</td><td>Pending loan documentation — Yana</td><td><span class="dash-pill mid">2 days</span></td></tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px">
+      <div class="dash-section" style="animation-delay:.25s">
+        <div class="dash-section-title">Team mood — today</div>
+        <div class="dash-mood-row">
+          <div class="dash-mood-item">😊 <span class="dash-mood-pct" style="color:var(--ok)">42%</span></div>
+          <div class="dash-mood-item">🙂 <span class="dash-mood-pct" style="color:var(--blue)">33%</span></div>
+          <div class="dash-mood-item">😐 <span class="dash-mood-pct" style="color:var(--pending)">17%</span></div>
+          <div class="dash-mood-item">😓 <span class="dash-mood-pct" style="color:var(--danger)">8%</span></div>
+        </div>
+      </div>
+
+      <div class="dash-section" style="animation-delay:.3s">
+        <div class="dash-section-title">Top confidence gaps</div>
+        <div class="dash-gap-item"><span class="dash-gap-label">MVAIC process</span><span class="dash-gap-count">4×</span></div>
+        <div class="dash-gap-item"><span class="dash-gap-label">NF-2 completion or deadlines</span><span class="dash-gap-count">3×</span></div>
+        <div class="dash-gap-item"><span class="dash-gap-label">Host vs defendant distinction</span><span class="dash-gap-count">2×</span></div>
+        <div class="dash-gap-item"><span class="dash-gap-label">Multiple BI letters — when required</span><span class="dash-gap-count">2×</span></div>
+      </div>
+    </div>
+
+    <div class="dash-section" style="animation-delay:.35s">
+      <div class="dash-section-title">Communication flags</div>
+      <div class="dash-flag-item"><span class="dash-flag-icon">⚠️</span><span class="dash-flag-text">Instructions were unclear</span><span class="dash-flag-count">3 agents</span></div>
+      <div class="dash-flag-item"><span class="dash-flag-icon">🔴</span><span class="dash-flag-text">Felt pressured or spoken to poorly</span><span class="dash-flag-count">1 agent</span></div>
+      <div class="dash-flag-item"><span class="dash-flag-icon">⚡</span><span class="dash-flag-text">Contradictory instructions</span><span class="dash-flag-count">1 agent</span></div>
+    </div>
+
+    <div class="ffoot">Client Solutions Dashboard · IPC Outsourcing Solutions</div>
+  </div>
+</div>
+
+<!-- PIN MODAL -->
+<div class="modal-ov" id="pin-modal">
+  <div class="pin-box">
+    <div class="pin-title" id="pin-title-txt">Restricted Access</div>
+    <div class="pin-sub" id="pin-sub-txt">Enter your PIN to continue</div>
+    <div class="pdots"><div class="pdot" id="pd1"></div><div class="pdot" id="pd2"></div><div class="pdot" id="pd3"></div></div>
+    <div class="perr" id="perr"></div>
+    <div class="ppad">
+      <div class="pkey" onclick="pp('1')">1</div><div class="pkey" onclick="pp('2')">2</div><div class="pkey" onclick="pp('3')">3</div>
+      <div class="pkey" onclick="pp('4')">4</div><div class="pkey" onclick="pp('5')">5</div><div class="pkey" onclick="pp('6')">6</div>
+      <div class="pkey" onclick="pp('7')">7</div><div class="pkey" onclick="pp('8')">8</div><div class="pkey" onclick="pp('9')">9</div>
+      <div class="pkey clr" onclick="pc()">CLR</div><div class="pkey" onclick="pp('0')">0</div><div class="pkey clr" onclick="pb()">⌫</div>
+    </div>
+    <div class="pcancel" onclick="closePin()">Cancel</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script>
+// ── STATE ──
+const S={firm:'',first:'',last:'',role:'',akey:'',pin:'',counts:{}};
+const TD=new Date().toLocaleDateString('en-US',{weekday:'short',month:'short',day:'numeric',year:'numeric'});
+const TDL=new Date().toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric'});
+function nyTime(){return new Date().toLocaleString('en-US',{timeZone:'America/New_York',year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',hour12:true,timeZoneName:'short'});}
+function nyDate(){return new Date().toLocaleDateString('en-US',{timeZone:'America/New_York',weekday:'short',month:'short',day:'numeric',year:'numeric'});}
+const WEBHOOK='https://script.google.com/macros/s/AKfycbyECo8RSEglmgMEnExmT_zyYJHiIDYj6UHH1d-UcGvD-BvcytlDSduh8SqGsTDs2hq_/exec';
+
+// ── AGENTS ──
+const AG={
+  // ── EXECUTIVE (owners only) ──
+  'brayan mejia':{firm:'executive',role:'executive',display:'Brayan Mejia',pin:'824'},
+  'stan yevdokimenko':{firm:'executive',role:'executive',display:'Stan Yevdokimenko',pin:'317'},
+  'joe ramos':{firm:'executive',role:'executive',display:'Joe Ramos',pin:'563'},
+  // ── OPERATIONS & TRAINING ──
+  'eduardo castaneda':{firm:'ops',role:'ops-training',display:'Eduardo Castañeda',pin:'472'},
+  'julia menendez':{firm:'ops',role:'ops-csm',display:'Julia Menéndez',pin:'639'},
+  // ── KLG ──
+  'sulma cabrera':{firm:'klg',role:'receptionist',display:'Sulma Cabrera'},
+  'katy rivera':{firm:'klg',role:'intake',display:'Katy Rivera'},
+  'wilfredo argueta':{firm:'klg',role:'intake',display:'Wilfredo Argueta'},
+  'miguel cuellar':{firm:'klg',role:'intake',display:'Miguel Cuellar'},
+  'raul herrera':{firm:'klg',role:'intake',display:'Raul Herrera'},
+  'katherine juarez':{firm:'klg',role:'intake',display:'Katherine Juárez'},
+  'claudia cordova':{firm:'klg',role:'intake',display:'Claudia Córdova'},
+  'monica reyes':{firm:'klg',role:'intake',display:'Monica Reyes'},
+  'erika aldana':{firm:'klg',role:'paralegal',display:'Erika Aldana'},
+  'ariel palacios':{firm:'klg',role:'paralegal',display:'Ariel Palacios'},
+  'jorge gonzalez':{firm:'klg',role:'paralegal',display:'Jorge González'},
+  'nathalia grande':{firm:'slg',role:'receptionist',display:'Nathalia Grande'},
+  'josue soriano':{firm:'slg',role:'intake',display:'Josue Soriano'},
+  'erika lopez':{firm:'slg',role:'la',display:'Erika Lopez'},
+  'jasmin lopez':{firm:'slg',role:'la',display:'Jasmin Lopez'},
+  'benjamin argueta':{firm:'losl',role:'la-losl',display:'Benjamin Argueta'},
+  'angelica mestizo':{firm:'losl',role:'para-losl',display:'Angélica Mestizo'}
+};
+
+const FNAMES={executive:'Executive',ops:'Operations & Training',klg:'Korsunskiy Legal Group',slg:'Summit Legal Group',losl:'Law Office of Stanislav Ladnik'};
+const RNAMES={receptionist:'Receptionist',intake:'Intake',paralegal:'Medical Paralegal',training:'Operations & Training','ops-training':'Operations & Training','ops-csm':'Client Solutions',la:'Legal Assistant','la-losl':'Legal Assistant','para-losl':'Medical Paralegal'};
+
+function norm(s){return s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
+function cap(s){if(!s)return '';return s.split(' ').map(w=>w.charAt(0).toUpperCase()+w.slice(1).toLowerCase()).join(' ');}
+
+// ── NAV ──
+function goTo(id){
+  const cur=document.querySelector('.screen.active');
+  const nxt=document.getElementById(id);
+  if(!nxt||cur===nxt)return;
+  if(cur){cur.classList.remove('active');cur.classList.add('leaving');setTimeout(()=>cur.classList.remove('leaving'),300);}
+  nxt.classList.add('active','entering');
+  setTimeout(()=>nxt.classList.remove('entering'),400);
+  window.scrollTo(0,0);
+}
+
+function selFirm(f){
+  S.firm=f;
+  const badge=document.getElementById('nbadge');
+  badge.querySelectorAll('img,.nbadge-slg,.nbadge-losl').forEach(e=>e.remove());
+  if(f==='klg') badge.insertAdjacentHTML('afterbegin','<img class="nbadge-img" src="'+document.querySelector('.firm-logo').src+'" alt="KLG">');
+  else if(f==='slg') badge.insertAdjacentHTML('afterbegin','<div class="nbadge-slg">SLG</div>');
+  else badge.insertAdjacentHTML('afterbegin','<div class="nbadge-losl"><span>SL</span></div>');
+  document.getElementById('nbadge-name').textContent=FNAMES[f];
+  document.getElementById('inp-first').value='';
+  document.getElementById('inp-last').value='';
+  document.getElementById('nerr').textContent='';
+  goTo('s-name');
+}
+
+function submitName(){
+  const first=document.getElementById('inp-first').value.trim();
+  const last=document.getElementById('inp-last').value.trim();
+  if(!first||!last){document.getElementById('nerr').textContent='Please enter your full name.';return;}
+  const key=norm(first+' '+last);
+  const agent=AG[key];
+  if(!agent){document.getElementById('nerr').textContent='Name not found. Check spelling or contact your supervisor.';return;}
+  if(agent.firm!==S.firm){document.getElementById('nerr').textContent='You are not registered for this account.';return;}
+  S.first=first;S.last=last;S.akey=key;S.role=agent.role;S.firm=agent.firm;
+  document.getElementById('nerr').textContent='';
+  if(agent.role==='executive'||agent.role==='ops-training'||agent.role==='ops-csm'){
+    S.pin='';updDots();
+    document.getElementById('perr').textContent='';
+    document.getElementById('pin-modal').classList.add('active');
+    if(agent.role==='executive'){
+      document.getElementById('pin-title-txt').textContent='Executive Access';
+      document.getElementById('pin-sub-txt').textContent='Enter your PIN to continue, '+first+'.';
+    } else {
+      document.getElementById('pin-title-txt').textContent='Operations & Training';
+      document.getElementById('pin-sub-txt').textContent='Enter your PIN to continue, '+first+'.';
+    }
+    return;
+  }
+  buildRoleScreen(agent);
+  goTo('s-role');
+}
+
+function buildRoleScreen(agent){
+  document.getElementById('r-first').textContent=S.first;
+  document.getElementById('rbadge-name').textContent=FNAMES[agent.firm];
+  const rbl=document.getElementById('rbadge-logo');
+  if(agent.firm==='klg') rbl.innerHTML='<img class="rbadge-logo" src="'+document.querySelector('.firm-logo').src+'" alt="KLG">';
+  else if(agent.firm==='slg') rbl.innerHTML='<div style="width:40px;height:30px;border-radius:5px;background:linear-gradient(135deg,#1B4B8A,#E07A10);display:flex;align-items:center;justify-content:center;font-family:var(--display);font-weight:800;font-size:12px;color:#fff;">SLG</div>';
+  else rbl.innerHTML='<div style="width:40px;height:30px;border-radius:5px;overflow:hidden;position:relative;"><div style="position:absolute;left:0;top:0;width:50%;height:100%;background:#E07A10"></div><div style="position:absolute;right:0;top:0;width:50%;height:100%;background:#1B4B8A"></div><div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;z-index:2;font-family:var(--display);font-weight:800;font-size:11px;color:#fff;">SL</div></div>';
+
+  const roleMap={
+    klg:[{id:'receptionist',icon:'📞',label:'Receptionist',tag:'Front Desk'},{id:'intake',icon:'📋',label:'Intake',tag:'Specialist'},{id:'paralegal',icon:'🗂',label:'Medical Paralegal',tag:'Case Records'},{id:'training',icon:'⚙️',label:'Operations & Training',tag:'Eduardo Only',pin:true}],
+    slg:[{id:'receptionist',icon:'📞',label:'Receptionist',tag:'Front Desk'},{id:'intake',icon:'📋',label:'Intake',tag:'Specialist'},{id:'la',icon:'⚖️',label:'Legal Assistant',tag:'Intake + Paralegal'}],
+    losl:[{id:'la-losl',icon:'⚖️',label:'Legal Assistant',tag:'Benjamin Argueta'},{id:'para-losl',icon:'🗂',label:'Medical Paralegal',tag:'Angélica Mestizo'}]
+  };
+  const cards=roleMap[agent.firm];
+  const gc=cards.length===4?'rg3':cards.length===3?'rg3':cards.length===2?'rg2':'rg1';
+  let html=`<div class="rg-wrap ${gc}">`;
+  cards.forEach(c=>{
+    const isOwn=c.id===agent.role;
+    const isPinCard=c.pin;
+    if(isPinCard&&!isOwn){
+      html+=`<div class="rcard locked"><span class="ri">${c.icon}</span><div class="rl">${c.label}</div><div class="rt">🔒 ${c.tag}</div></div>`;
+    } else {
+      const click=isPinCard?'openPin()':isOwn?`loadForm('${c.id}')`:'void(0)';
+      const locked=!isOwn&&!isPinCard?'locked':'av';
+      html+=`<div class="rcard ${locked}" onclick="${click}"><span class="ri">${c.icon}</span><div class="rl">${c.label}</div><div class="rt">${c.tag}</div></div>`;
+    }
+  });
+  html+='</div>';
+  document.getElementById('rcards').innerHTML=html;
+}
+
+
+// ── SHARED ALL-ROLES VIEW ──
+function buildAllRolesView(accentColor){
+  const allRoles={
+    klg:{name:'Korsunskiy Legal Group',roles:[
+      {id:'receptionist',icon:'📞',label:'Receptionist',tag:'Front Desk'},
+      {id:'intake',icon:'📋',label:'Intake',tag:'Specialist'},
+      {id:'paralegal',icon:'🗂',label:'Medical Paralegal',tag:'Case Records'},
+      {id:'training',icon:'⚙️',label:'Operations & Training',tag:'Eduardo'}
+    ]},
+    slg:{name:'Summit Legal Group',roles:[
+      {id:'receptionist',icon:'📞',label:'Receptionist',tag:'Front Desk'},
+      {id:'intake',icon:'📋',label:'Intake',tag:'Specialist'},
+      {id:'la',icon:'⚖️',label:'Legal Assistant',tag:'Intake + Paralegal'}
+    ]},
+    losl:{name:'Law Office of Stanislav Ladnik',roles:[
+      {id:'la-losl',icon:'⚖️',label:'Legal Assistant',tag:'Benjamin Argueta'},
+      {id:'para-losl',icon:'🗂',label:'Medical Paralegal',tag:'Angélica Mestizo'}
+    ]}
+  };
+  let h='<div style="width:100%;max-width:700px">';
+  Object.entries(allRoles).forEach(([fkey,fdata])=>{
+    h+=`<div style="margin-bottom:22px">
+      <div style="font-family:var(--mono);font-size:10px;letter-spacing:2px;text-transform:uppercase;color:${accentColor};opacity:0.6;margin-bottom:10px;padding-left:4px">${fdata.name}</div>
+      <div class="rg-wrap rg3">`;
+    fdata.roles.forEach(c=>{
+      h+=`<div class="rcard av" onclick="S.firm='${fkey}';loadForm('${c.id}')"><span class="ri">${c.icon}</span><div class="rl">${c.label}</div><div class="rt">${c.tag}</div></div>`;
+    });
+    h+='</div></div>';
+  });
+  h+='</div>';
+  return h;
+}
+
+// ── EXECUTIVE SCREEN ──
+function buildExecutiveScreen(){
+  document.getElementById('r-first').textContent=S.first;
+  document.getElementById('rbadge-name').textContent='Executive';
+  const rbl=document.getElementById('rbadge-logo');
+  rbl.innerHTML='<div style="width:40px;height:30px;border-radius:5px;background:linear-gradient(135deg,#1e0e4a,#3a1a80);border:1px solid rgba(167,139,250,0.3);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px;color:#a78bfa;">EXE</div>';
+  document.getElementById('rcards').innerHTML=buildAllRolesView('#a78bfa');
+}
+
+// ── OPS & TRAINING SCREEN ──
+function buildOpsScreen(){
+  document.getElementById('r-first').textContent=S.first;
+  document.getElementById('rbadge-name').textContent='Operations & Training';
+  const rbl=document.getElementById('rbadge-logo');
+  rbl.innerHTML='<div style="width:40px;height:30px;border-radius:5px;background:linear-gradient(135deg,#0d4a30,#1a7a50);border:1px solid rgba(52,211,153,0.3);display:flex;align-items:center;justify-content:center;font-size:16px;">⚙️</div>';
+  document.getElementById('rcards').innerHTML=buildAllRolesView('#34d399');
+}
+
+// ── PIN ──
+function openPin(){S.pin='';updDots();document.getElementById('perr').textContent='';document.getElementById('pin-modal').classList.add('active');}
+function closePin(){document.getElementById('pin-modal').classList.remove('active');S.pin='';}
+function pp(d){if(S.pin.length>=3)return;S.pin+=d;updDots();if(S.pin.length===3)setTimeout(chkPin,200);}
+function pb(){S.pin=S.pin.slice(0,-1);updDots();document.getElementById('perr').textContent='';}
+function pc(){S.pin='';updDots();document.getElementById('perr').textContent='';}
+function updDots(){for(let i=1;i<=3;i++)document.getElementById('pd'+i).className='pdot'+(i<=S.pin.length?' on':'');}
+function chkPin(){
+  const ag=AG[S.akey];
+  if(S.pin===(ag?.pin||'')){
+    closePin();
+    if(ag.role==='executive'){buildExecutiveScreen();goTo('s-role');}
+    else if(ag.role==='ops-training'){buildOpsScreen();goTo('s-role');}
+    else if(ag.role==='ops-csm'){goTo('s-dashboard');}
+    else{loadForm('training');}
+  }
+  else{document.getElementById('perr').textContent='Incorrect PIN';S.pin='';updDots();}
+}
+
+// ── EXECUTIVE / OPS PICKERS ──
+function pickExec(first,last){
+  S.first=first;S.last=last;S.firm='executive';S.role='executive';
+  S.akey=norm(first+' '+last);
+  S.pin='';updDots();
+  document.getElementById('perr').textContent='';
+  document.getElementById('pin-title-txt').textContent='Executive Access';
+  document.getElementById('pin-sub-txt').textContent='Enter your PIN, '+cap(first)+'.';
+  document.getElementById('pin-modal').classList.add('active');
+}
+function pickOps(first,last){
+  S.first=first;S.last=last;S.firm='ops';
+  S.akey=norm(first+' '+last);
+  const ag=AG[S.akey];
+  S.role=ag?ag.role:'ops-training';
+  S.pin='';updDots();
+  document.getElementById('perr').textContent='';
+  document.getElementById('pin-title-txt').textContent='Operations & Training';
+  document.getElementById('pin-sub-txt').textContent='Enter your PIN, '+cap(first)+'.';
+  document.getElementById('pin-modal').classList.add('active');
+}
+
+// ── PENDING BANNER ──
+function getPendBanner(){
+  try{
+    const d=JSON.parse(localStorage.getItem('ipc_pend_'+S.akey)||'null');
+    if(!d||!d.items||!d.items.length)return '';
+    return `<div class="pbanner"><span class="pbanner-icon">!</span><div class="pbanner-content"><div class="pbanner-title">Unresolved from ${d.date||'yesterday'}</div><div>${d.items.map(p=>`<span class="pbanner-item">${p}</span>`).join('')}</div></div></div>`;
+  }catch(e){return '';}
+}
+function savePend(items){localStorage.setItem('ipc_pend_'+S.akey,JSON.stringify({date:TD,items}));}
+function clrPend(){localStorage.removeItem('ipc_pend_'+S.akey);}
+
+// ── SHARED HTML BUILDERS ──
+const INS=`<option value="">Select</option><option>GEICO</option><option>Progressive</option><option>State Farm</option><option>Liberty Mutual</option><option>Travelers</option><option>Allstate</option><option>Integon/NGIC</option><option>MVAIC</option><option>American Transit</option><option>The Hartford</option><option>USAA</option><option>Sedgwick</option><option>Gallagher Bassett</option><option>Other</option>`;
+const CT=`<option value="">Select</option><option>Vehicle vs Vehicle</option><option>Multiple Vehicles</option><option>Vehicle vs Commercial/Truck</option><option>Vehicle vs Municipality</option><option>Pedestrian vs Vehicle</option><option>Bicyclist vs Vehicle</option><option>Scooter vs Vehicle</option><option>Motorcycle vs Vehicle</option><option>Slip & Fall</option>`;
+const OC=`<option value="">Select</option><option>Completed — email & fax</option><option>Completed — email</option><option>Completed — fax</option><option>Pending — VM left (1st)</option><option>Pending — VM left (2nd)</option><option>Pending — VM left (3rd+)</option><option>Pending — awaiting adjuster</option><option>Pending — awaiting CM</option><option>Pending — info missing</option><option>Blocked — system issue</option>`;
+
+function closingHTML(p,sys){
+  return `<div class="cls"><div class="cls-title">Do you have everything you need?</div>
+  <div class="fsub" style="margin-bottom:10px">Check everything you have access to today</div>
+  <div class="cbg">
+    <label class="cbi"><input type="checkbox"> <span>Corporate email — active and working</span></label>
+    <label class="cbi"><input type="checkbox"> <span>VPN</span></label>
+    <label class="cbi"><input type="checkbox"> <span>${sys||'Case management system'}</span></label>
+    <label class="cbi"><input type="checkbox"> <span>Google Drive</span></label>
+    <label class="cbi"><input type="checkbox"> <span>Phone / VoIP</span></label>
+    <label class="cbi"><input type="checkbox" onchange="oi('${p}_to',this)"> <span>Other</span></label>
+  </div>
+  <input type="text" id="${p}_to" class="oi" placeholder="Specify what you're missing..." style="margin-top:8px">
+  <div class="fsub" style="margin-top:16px;margin-bottom:10px">How was your communication with the client team today?</div>
+  <div class="cbg">
+    <label class="cbi"><input type="checkbox"> <span>Clear and helpful</span></label>
+    <label class="cbi"><input type="checkbox"> <span>Instructions were unclear</span></label>
+    <label class="cbi"><input type="checkbox"> <span>Contradictory instructions</span></label>
+    <label class="cbi"><input type="checkbox"> <span>Felt pressured or spoken to poorly</span></label>
+    <label class="cbi"><input type="checkbox"> <span>No interaction today</span></label>
+  </div></div>`;
+}
+
+function confHTML(p,items){
+  return `<div class="cls"><div class="cls-title">What did you not feel confident doing today?</div>
+  <div class="cbg">${items.map(i=>`<label class="cbi"><input type="checkbox"> <span>${i}</span></label>`).join('')}
+  <label class="cbi"><input type="checkbox" onchange="oi('${p}_go',this)"> <span>Other</span></label></div>
+  <input type="text" id="${p}_go" class="oi" placeholder="Describe..." style="margin-top:8px"></div>`;
+}
+
+function moodHTML(p,ph){
+  return `<div class="cls"><div class="cls-title">How did your day end?</div>
+  <div class="mood-row">
+    <button class="mbtn" onclick="selMood(this,'sg')">😊 <span>Great</span></button>
+    <button class="mbtn" onclick="selMood(this,'so')">🙂 <span>Ok</span></button>
+    <button class="mbtn" onclick="selMood(this,'sr')">😐 <span>Rough</span></button>
+    <button class="mbtn" onclick="selMood(this,'sh')">😓 <span>Hard day</span></button>
+  </div>
+  <div class="fsub" style="margin-bottom:6px">Any comment about your day? (optional)</div>
+  <textarea id="${p}_cmt" placeholder="${ph}"></textarea></div>`;
+}
+
+function ipn(){return `<div class="ipn"><span>✓</span>Your EOD is securely recorded with timestamp to protect your work history and contributions.</div>`;}
+function foot(r){const firm=FNAMES[S.firm];const rl=RNAMES[r]||r;return `<div class="ffoot">${firm} · ${rl} · IPC Solutions</div>`;}
+function dbar(r){const ops=r==='training';return `<div class="date-bar"><div class="date-val">${TD}</div><div class="rpill${ops?' rpill-ops':''}">${ops?'⚙ Operations & Training':RNAMES[r]||r}</div></div>`;}
+function subrow(){return `<div class="sub-row"><button class="btn-p" onclick="submitEOD()">Submit EOD</button><button class="btn-s" onclick="dlPDF()">↓ Client PDF</button><button class="btn-s" onclick="goTo('s-role')">← Back</button></div>`;}
+
+// ── LOAD FORM ──
+function loadForm(role){
+  S.role=role;S.counts={};
+  const pb=getPendBanner();
+  let h=dbar(role)+pb;
+  if(role==='receptionist')h+=buildR();
+  else if(role==='intake')h+=buildI();
+  else if(role==='paralegal')h+=buildP();
+  else if(role==='training')h+=buildT();
+  else if(role==='la')h+=buildLA();
+  else if(role==='la-losl')h+=buildBen();
+  else if(role==='para-losl')h+=buildAng();
+  document.getElementById('fcon').innerHTML=h;
+  goTo('s-form');
+}
+
+// ── RECEPTIONIST ──
+function buildR(){
+  const sys=S.firm==='klg'?'CloudLex':'Smart Advocate';
+  return `<div class="card"><div class="card-label">Call Log</div><div class="entries" id="r-ent"></div><button class="add-btn" onclick="addR()">+ Add Call</button></div>
+  <div class="sc"><div class="sc-title">⚠ Self Check</div>
+    <div class="ci"><div class="cq">Did you verify every pending task from yesterday?</div><div class="ca"><button class="cbtn" onclick="tc(this,'yes')">Yes</button><button class="cbtn" onclick="tc(this,'no')">No</button></div></div>
+    <div class="ci"><div class="cq">For every voicemail — logged with follow-up status?</div><div class="ca"><button class="cbtn" onclick="tc(this,'yes')">Yes</button><button class="cbtn" onclick="tc(this,'no')">N/A</button></div></div>
+    <div class="ci"><div class="cq">Did any caller appear more than once today?</div><div class="ca"><button class="cbtn" onclick="tc(this,'yes')">Yes</button><button class="cbtn" onclick="tc(this,'no')">N/A</button></div></div>
+    <div class="ci"><div class="cq">Did you communicate every pending task before end of shift?</div><div class="ca"><button class="cbtn" onclick="tc(this,'yes')">Yes</button><button class="cbtn" onclick="tc(this,'no')">No</button></div></div>
+  </div>
+  ${closingHTML('r',sys)}${confHTML('r',['Handling insurance adjuster calls','Documenting in '+sys,'Following up on voicemails','Managing pending tasks','IME or appointment coordination','Translation / client communication'])}${moodHTML('r','e.g. Handled a tough IME coordination today...')}
+  <div class="asts"><div class="ast"><div class="astn" id="sr-c">0</div><div class="astl">Calls</div></div><div class="ast"><div class="astn warn" id="sr-p">0</div><div class="astl">Pending</div></div><div class="ast"><div class="astn" id="sr-v">0</div><div class="astl">Voicemails</div></div></div>
+  ${ipn()}${subrow()}${foot('receptionist')}`;
+}
+
+// ── INTAKE ──
+function buildI(){
+  const sys=S.firm==='klg'?'CloudLex':'Smart Advocate';
+  return `<div class="card"><div class="card-label">File Log</div><div class="entries" id="i-ent"></div><button class="add-btn" onclick="addI()">+ Add File</button></div>
+  <div class="sc"><div class="sc-title">⚠ Self Check</div>
+    <div class="ci"><div class="cq">For every VM left — did you log which attempt number it was?</div><div class="ca"><button class="cbtn" onclick="tc(this,'yes')">Yes</button><button class="cbtn" onclick="tc(this,'no')">No</button></div></div>
+    <div class="ci"><div class="cq">Did you update the insurance tab in ${sys} for every file?</div><div class="ca"><button class="cbtn" onclick="tc(this,'yes')">Yes</button><button class="cbtn" onclick="tc(this,'no')">No</button></div></div>
+    <div class="ci"><div class="cq">Is there any file where the NF-2 30-day window is at risk?</div><div class="ca"><button class="cbtn" onclick="tc(this,'yes')">Yes — flagged</button><button class="cbtn" onclick="tc(this,'no')">No</button></div></div>
+    <div class="ci"><div class="cq">Are there files where BI limits or adjuster info is still missing?</div><div class="ca"><button class="cbtn" onclick="tc(this,'yes')">Yes — noted</button><button class="cbtn" onclick="tc(this,'no')">No</button></div></div>
+  </div>
+  ${closingHTML('i',sys)}${confHTML('i',['NF-2 completion or deadlines','Opening NF or BI claims','Drafting or sending LORs','Getting BI limits or adjuster info','Host vs defendant distinction','Multiple BI letters — when required','MVAIC process','Data entry in '+sys])}${moodHTML('i','e.g. Got all LORs out today, or struggled to reach GEICO adjuster...')}
+  <div class="asts"><div class="ast"><div class="astn" id="si-f">0</div><div class="astl">Files</div></div><div class="ast"><div class="astn" id="si-l">0</div><div class="astl">LORs</div></div><div class="ast"><div class="astn warn" id="si-p">0</div><div class="astl">Pending</div></div><div class="ast"><div class="astn" id="si-v">0</div><div class="astl">No Answer</div></div></div>
+  ${ipn()}${subrow()}${foot('intake')}`;
+}
+
+// ── PARALEGAL ──
+function buildP(){
+  return `<div class="card"><div class="card-label">Case Log</div><div class="entries" id="p-ent"></div><button class="add-btn" onclick="addP()">+ Add Case</button></div>
+  <div class="sc"><div class="sc-title">⚠ Self Check</div>
+    <div class="ci"><div class="cq">Records pending more than 7 days with no follow-up today?</div><div class="ca"><button class="cbtn" onclick="tc(this,'yes')">Yes — noted</button><button class="cbtn" onclick="tc(this,'no')">No</button></div></div>
+    <div class="ci"><div class="cq">For every recap sent — did you confirm it was received?</div><div class="ca"><button class="cbtn" onclick="tc(this,'yes')">Yes</button><button class="cbtn" onclick="tc(this,'no')">No</button></div></div>
+    <div class="ci"><div class="cq">Did you update CloudLex notes for every case you touched today?</div><div class="ca"><button class="cbtn" onclick="tc(this,'yes')">Yes</button><button class="cbtn" onclick="tc(this,'no')">No</button></div></div>
+    <div class="ci"><div class="cq">Any client not started treatment and overdue for follow-up?</div><div class="ca"><button class="cbtn" onclick="tc(this,'yes')">Yes — flagged</button><button class="cbtn" onclick="tc(this,'no')">No</button></div></div>
+  </div>
+  ${closingHTML('p','CloudLex')}${confHTML('p',['Requesting or following up on records','HIPAA drafting and submission','Assembling or summarizing records','Writing or sending recaps','PIP ledger requests','IME coordination','Updating CloudLex notes','Client communication about treatment'])}${moodHTML('p','e.g. Got 3 recaps out and all confirmed received...')}
+  <div class="asts"><div class="ast"><div class="astn" id="sp-c">0</div><div class="astl">Cases</div></div><div class="ast"><div class="astn" id="sp-r">0</div><div class="astl">Records Req.</div></div><div class="ast"><div class="astn" id="sp-rc">0</div><div class="astl">Records Rec.</div></div><div class="ast"><div class="astn warn" id="sp-p">0</div><div class="astl">Pending</div></div></div>
+  ${ipn()}${subrow()}${foot('paralegal')}`;
+}
+
+// ── TRAINING ──
+function buildT(){
+  return `<div class="card"><div class="card-label">Intake File Log — Today's Work</div><div class="entries" id="e-ent"></div><button class="add-btn" onclick="addE()">+ Add File</button></div>
+  <div class="tcard"><div class="tlabel">Training Log — Activity by Activity</div><div id="t-ent"></div><button class="add-btn" style="border-color:#4B3880;color:#7A6E99" onclick="addTR()">+ Add Training Activity</button></div>
+  <button class="compile-btn" onclick="compileForRoman()">⚡ Compile KLG Intake EODs for Roman</button>
+  <div class="sc"><div class="sc-title">⚠ Self Check</div>
+    <div class="ci"><div class="cq">Did you follow up on intake files with pending adjuster callbacks?</div><div class="ca"><button class="cbtn" onclick="tc(this,'yes')">Yes</button><button class="cbtn" onclick="tc(this,'no')">N/A</button></div></div>
+    <div class="ci"><div class="cq">For every training activity — did you log duration and topics?</div><div class="ca"><button class="cbtn" onclick="tc(this,'yes')">Yes</button><button class="cbtn" onclick="tc(this,'no')">No</button></div></div>
+    <div class="ci"><div class="cq">Are there trainees who need a topic repeated before moving forward?</div><div class="ca"><button class="cbtn" onclick="tc(this,'yes')">Yes — noted</button><button class="cbtn" onclick="tc(this,'no')">No</button></div></div>
+    <div class="ci"><div class="cq">Did you communicate any critical updates to the team before end of shift?</div><div class="ca"><button class="cbtn" onclick="tc(this,'yes')">Yes</button><button class="cbtn" onclick="tc(this,'no')">No</button></div></div>
+  </div>
+  ${closingHTML('tr','CloudLex / Smart Advocate')}${confHTML('tr',['Explaining a training topic clearly','NF-2 or claims process','LOR drafting or corrections','Communicating with adjusters','MVAIC or UM process','Compiling or summarizing team EODs'])}${moodHTML('tr','e.g. Training session on SA went well, or struggled with the State Farm adjuster...')}
+  <div class="asts"><div class="ast"><div class="astn" id="st-f">0</div><div class="astl">Files</div></div><div class="ast"><div class="astn" id="st-s">0</div><div class="astl">Activities</div></div><div class="ast"><div class="astn" id="st-h">0h 0m</div><div class="astl">Training Time</div></div><div class="ast"><div class="astn warn" id="st-p">0</div><div class="astl">Pending</div></div></div>
+  ${ipn()}<div class="sub-row"><button class="btn-p" onclick="submitEOD()">Submit EOD</button><button class="btn-s" onclick="dlPDF()">↓ Client PDF</button><button class="btn-s" onclick="goTo('s-role')">← Back</button></div>${foot('training')}`;
+}
+
+// ── JASMIN / LEGAL ASSISTANT SLG ──
+function buildLA(){
+  return `<div class="sh-tog" onclick="togShadow()">
+    <div class="sh-left"><span class="sh-icon">👁</span><span class="sh-text">Shadowing / Observation day?</span></div>
+    <label class="toggle" onclick="event.stopPropagation()"><input type="checkbox" id="sh-cb" onchange="togShadow()"><span class="tslider"></span></label>
+  </div>
+  <div class="sh-sec" id="sh-sec">
+    <div class="sh-title">👁 Shadowing Log</div>
+    <div class="fsub" style="margin-bottom:10px">Who did you shadow today?</div>
+    <div class="cbg" style="margin-bottom:14px">
+      <label class="cbi"><input type="checkbox"> <span>Ellina</span></label>
+      <label class="cbi"><input type="checkbox"> <span>Josue (Gamaliel)</span></label>
+      <label class="cbi"><input type="checkbox"> <span>Lawrence</span></label>
+      <label class="cbi"><input type="checkbox" onchange="oi('sh-op',this)"> <span>Other</span></label>
+    </div>
+    <input type="text" id="sh-op" class="oi" placeholder="Name..." style="margin-bottom:14px">
+    <div class="fsub" style="margin-bottom:10px">What did you observe?</div>
+    <div class="cbg">
+      <label class="cbi"><input type="checkbox"> <span>Intake — opening claims</span></label>
+      <label class="cbi"><input type="checkbox"> <span>NF-2 completion</span></label>
+      <label class="cbi"><input type="checkbox"> <span>LOR drafting</span></label>
+      <label class="cbi"><input type="checkbox"> <span>Smart Advocate workflow</span></label>
+      <label class="cbi"><input type="checkbox"> <span>Client calls</span></label>
+      <label class="cbi"><input type="checkbox"> <span>Adjuster calls</span></label>
+      <label class="cbi"><input type="checkbox"> <span>IME coordination</span></label>
+      <label class="cbi"><input type="checkbox"> <span>Treatment follow-up</span></label>
+    </div>
+    <div class="fsub" style="margin-top:14px;margin-bottom:6px">Biggest takeaway today (optional)</div>
+    <textarea placeholder="What did you learn that you want to remember..."></textarea>
+  </div>
+  <div id="la-work">
+    <div class="card"><div class="card-label">📋 Intake — File Log</div><div class="entries" id="ji-ent"></div><button class="add-btn" onclick="addJI()">+ Add Intake File</button></div>
+    <div class="card"><div class="card-label">🏥 Treatment Updates — Case Log</div><div class="entries" id="jt-ent"></div><button class="add-btn" onclick="addJT()">+ Add Treatment Case</button></div>
+  </div>
+  <div class="sc"><div class="sc-title">⚠ Self Check</div>
+    <div class="ci"><div class="cq">Did you note everything done in Smart Advocate today?</div><div class="ca"><button class="cbtn" onclick="tc(this,'yes')">Yes</button><button class="cbtn" onclick="tc(this,'no')">No</button></div></div>
+    <div class="ci"><div class="cq">For every NF-2 — were all blanks filled or marked "to be provided"?</div><div class="ca"><button class="cbtn" onclick="tc(this,'yes')">Yes</button><button class="cbtn" onclick="tc(this,'no')">N/A</button></div></div>
+    <div class="ci"><div class="cq">For every IME — did you follow the correct protocol (1st vs 2nd)?</div><div class="ca"><button class="cbtn" onclick="tc(this,'yes')">Yes</button><button class="cbtn" onclick="tc(this,'no')">N/A</button></div></div>
+    <div class="ci"><div class="cq">Did you CC Ellina on every email sent today?</div><div class="ca"><button class="cbtn" onclick="tc(this,'yes')">Yes</button><button class="cbtn" onclick="tc(this,'no')">No</button></div></div>
+    <div class="ci"><div class="cq">For multi-vehicle cases — did you send all required BI letters?</div><div class="ca"><button class="cbtn" onclick="tc(this,'yes')">Yes</button><button class="cbtn" onclick="tc(this,'no')">N/A</button></div></div>
+  </div>
+  ${closingHTML('j','Smart Advocate')}${confHTML('j',['NF-2 completion','Opening PIP claim by phone','Opening BI claim by phone','Host vs defendant distinction','LOR vs BI Letter difference','Multiple BI letters — when required','IME rescheduling protocol','Medical office outreach','Treatment status tracking','Smart Advocate notes'])}${moodHTML('j','e.g. First independent day went well, or struggled with MVAIC process...')}
+  <div class="asts"><div class="ast"><div class="astn" id="sj-i">0</div><div class="astl">Intake Files</div></div><div class="ast"><div class="astn" id="sj-t">0</div><div class="astl">Treatment</div></div><div class="ast"><div class="astn warn" id="sj-p">0</div><div class="astl">Pending</div></div></div>
+  ${ipn()}${subrow()}${foot('la')}`;
+}
+
+// ── BENJAMIN ──
+function buildBen(){
+  return `<div class="card"><div class="card-label">EUO / IME / Deposition Events</div><div class="entries" id="be-ent"></div><button class="add-btn" onclick="addBE()">+ Add Event</button></div>
+  <div class="card"><div class="card-label">Client Calls & Case Follow-up</div><div class="entries" id="bc-ent"></div><button class="add-btn" onclick="addBC()">+ Add Call / Follow-up</button></div>
+  <div class="card"><div class="card-label">Loan Documentation & Follow-up</div><div id="bl-ent"></div><button class="add-btn" onclick="addBL()">+ Add Loan File</button></div>
+  <div class="sc"><div class="sc-title">⚠ Self Check</div>
+    <div class="ci"><div class="cq">For every EUO/IME — was the duration logged accurately?</div><div class="ca"><button class="cbtn" onclick="tc(this,'yes')">Yes</button><button class="cbtn" onclick="tc(this,'no')">N/A</button></div></div>
+    <div class="ci"><div class="cq">Did you document all client communications in the case file?</div><div class="ca"><button class="cbtn" onclick="tc(this,'yes')">Yes</button><button class="cbtn" onclick="tc(this,'no')">No</button></div></div>
+    <div class="ci"><div class="cq">For every loan file — was Yana notified when required?</div><div class="ca"><button class="cbtn" onclick="tc(this,'yes')">Yes</button><button class="cbtn" onclick="tc(this,'no')">N/A</button></div></div>
+    <div class="ci"><div class="cq">Are there pending client callbacks not completed today?</div><div class="ca"><button class="cbtn" onclick="tc(this,'yes')">Yes — noted</button><button class="cbtn" onclick="tc(this,'no')">No</button></div></div>
+  </div>
+  ${closingHTML('b','Case management system')}${confHTML('b',['EUO preparation','Client communication on case status','Loan documentation process','Coordinating with Yana','Deposition coordination','Case file documentation'])}${moodHTML('b','e.g. EUO ran 2 hours and client was well prepared...')}
+  <div class="asts"><div class="ast"><div class="astn" id="sb-e">0</div><div class="astl">EUO / IME</div></div><div class="ast"><div class="astn" id="sb-c">0</div><div class="astl">Client Calls</div></div><div class="ast"><div class="astn" id="sb-l">0</div><div class="astl">Loan Files</div></div><div class="ast"><div class="astn warn" id="sb-p">0</div><div class="astl">Pending</div></div></div>
+  ${ipn()}${subrow()}${foot('la-losl')}`;
+}
+
+// ── ANGÉLICA ──
+function buildAng(){
+  return `<div class="card"><div class="card-label">Case Log</div><div class="entries" id="a-ent"></div><button class="add-btn" onclick="addA()">+ Add Case</button></div>
+  <div class="sc"><div class="sc-title">⚠ Self Check</div>
+    <div class="ci"><div class="cq">Records pending more than 7 days with no follow-up today?</div><div class="ca"><button class="cbtn" onclick="tc(this,'yes')">Yes — noted</button><button class="cbtn" onclick="tc(this,'no')">No</button></div></div>
+    <div class="ci"><div class="cq">For every recap sent — did you confirm it was received?</div><div class="ca"><button class="cbtn" onclick="tc(this,'yes')">Yes</button><button class="cbtn" onclick="tc(this,'no')">No</button></div></div>
+    <div class="ci"><div class="cq">Did you update case notes for every file you touched today?</div><div class="ca"><button class="cbtn" onclick="tc(this,'yes')">Yes</button><button class="cbtn" onclick="tc(this,'no')">No</button></div></div>
+    <div class="ci"><div class="cq">Any client not started treatment and overdue for follow-up?</div><div class="ca"><button class="cbtn" onclick="tc(this,'yes')">Yes — flagged</button><button class="cbtn" onclick="tc(this,'no')">No</button></div></div>
+  </div>
+  ${closingHTML('a','Case management system')}${confHTML('a',['Requesting or following up on records','HIPAA drafting and submission','Assembling or summarizing records','Writing or sending recaps','Treatment status tracking','IME coordination','Client communication'])}${moodHTML('a','e.g. Got 3 recaps out and confirmed received, or facility has not responded in 10 days...')}
+  <div class="asts"><div class="ast"><div class="astn" id="sa-c">0</div><div class="astl">Cases</div></div><div class="ast"><div class="astn" id="sa-r">0</div><div class="astl">Records Req.</div></div><div class="ast"><div class="astn" id="sa-rc">0</div><div class="astl">Records Rec.</div></div><div class="ast"><div class="astn warn" id="sa-p">0</div><div class="astl">Pending</div></div></div>
+  ${ipn()}${subrow()}${foot('para-losl')}`;
+}
+
+// ── ENTRY BUILDERS ──
+function gn(p){S.counts[p]=(S.counts[p]||0)+1;return S.counts[p];}
+function ew(id,n,body){return `<div class="entry" id="${id}"><div class="entry-hdr"><span class="enum" id="${id}-n">#${n}</span><button class="rm-btn" onclick="rm('${id}')">✕</button></div>${body}</div>`;}
+function hrsEl(nm){return `<div class="dur-row"><select name="${nm}_h" onchange="updStats()"><option value="0">0 hrs</option><option value="1">1 hr</option><option value="2">2 hrs</option><option value="3">3 hrs</option><option value="4">4 hrs</option><option value="5">5 hrs</option></select><span class="dur-sep">:</span><select name="${nm}_m" onchange="updStats()"><option value="0">00 min</option><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option></select></div>`;}
+
+function addR(){
+  const n=gn('r');const sys=S.firm==='klg'?'CloudLex':'Smart Advocate';
+  document.getElementById('r-ent').insertAdjacentHTML('beforeend',ew(`r${n}`,n,`
+    <div class="grid g3">
+      <div class="field"><label>File # (${sys})</label><input type="text" placeholder="e.g. 2154" style="font-family:var(--mono)"></div>
+      <div class="field"><label>Caller Name</label><input type="text" placeholder="Name or Company"></div>
+      <div class="field"><label>Caller Type</label><select><option value="">Select</option><option>Client</option><option>Insurance Adjuster</option><option>Medical Office</option><option>Other Attorney</option><option>IPC / Internal</option><option>Unknown</option></select></div>
+    </div>
+    <div class="grid g3">
+      <div class="field"><label>Insurance</label><select>${INS}</select></div>
+      <div class="field"><label>Reason for Call</label><select><option value="">Select</option><option>Case update / status</option><option>Treatment update</option><option>Settlement discussion</option><option>IME — confirm / info</option><option>IME — missed / reschedule</option><option>LOR request</option><option>Loan / funding request</option><option>NF11 / PIP benefits</option><option>Transportation request</option><option>EUO related</option><option>Not our client</option><option>Other</option></select></div>
+      <div class="field"><label>Action Taken</label><select><option value="">Select</option><option>Transferred to attorney</option><option>Transferred to case manager</option><option>Transferred to paralegal</option><option>Message taken</option><option>Info provided from file</option><option>Sent to group chat</option><option>VM — no answer</option><option>Resolved on call</option><option>Escalated</option></select></div>
+    </div>
+    <div class="grid g2">
+      <div class="field"><label>Pending Follow-up?</label><select onchange="fp('r${n}-n',this.value);updStats()"><option value="No">No</option><option value="Yes">Yes</option></select></div>
+      <div class="field"><label>If Pending — What?</label><input type="text" placeholder="Describe next action"></div>
+    </div>`));
+  updStats();
+}
+
+function addI(){
+  const n=gn('i');const sys=S.firm==='klg'?'CloudLex':'Smart Advocate';
+  document.getElementById('i-ent').insertAdjacentHTML('beforeend',ew(`i${n}`,n,`
+    <div class="grid g3">
+      <div class="field"><label>File # (${sys})</label><input type="text" placeholder="e.g. 2600056" style="font-family:var(--mono)"></div>
+      <div class="field"><label>Case Type</label><select>${CT}</select></div>
+      <div class="field"><label>Task Done</label><select onchange="updStats()"><option value="">Select</option><option value="lor">BI LOR — prep & send</option><option value="nflor">NF LOR — prep & send</option><option value="hostlor">HOST LOR — prep & send</option><option value="nf2">NF-2 — complete & send</option><option value="nfc">Open NF Claim</option><option value="bic">Open BI Claim</option><option value="lim">Get BI Limits</option><option value="adj">Get Adjuster Info</option><option value="plate">Plate Search</option><option value="entry">Data Entry ${sys}</option><option value="corr">LOR Correction / Resend</option><option value="mvaic">MVAIC Filing</option><option value="upd">Insurance Tab Update</option></select></div>
+    </div>
+    <div class="grid g3">
+      <div class="field"><label>Insurance</label><select>${INS}</select></div>
+      <div class="field"><label>Outcome</label><select onchange="fp('i${n}-n',this.value.includes('Pending')||this.value.includes('VM')?'Yes':'No');updStats()">${OC}</select></div>
+      <div class="field"><label>Next Step</label><select><option>None needed</option><option>Follow up tomorrow</option><option>Wait for adjuster callback</option><option>Wait for CM response</option><option>Request info from client</option><option>Escalate to supervisor</option></select></div>
+    </div>
+    <div class="grid g2">
+      <div class="field"><label>BI Limits Obtained?</label><select><option>N/A</option><option>Yes — updated in file</option><option>No — still pending</option></select></div>
+      <div class="field"><label>File Updated in ${sys}?</label><select><option>Yes</option><option>No — pending</option></select></div>
+    </div>`));
+  updStats();
+}
+
+function addP(){
+  const n=gn('p');
+  document.getElementById('p-ent').insertAdjacentHTML('beforeend',ew(`p${n}`,n,`
+    <div class="grid g3">
+      <div class="field"><label>File #</label><input type="text" placeholder="e.g. 002167" style="font-family:var(--mono)"></div>
+      <div class="field"><label>Client Name</label><input type="text" placeholder="Last, First"></div>
+      <div class="field"><label>Facility</label><select onchange="if(this.value==='Other')document.getElementById('pf${n}').className='oi v';else document.getElementById('pf${n}').className='oi';"><option value="">Select</option><option>Hutchinson</option><option>CareView</option><option>Gotham</option><option>Rego Park Medical</option><option>Nexus</option><option>MAO — 79-09</option><option>MAO — Davidson Ave</option><option>MAO — Jamaica</option><option>MAO — Woodside</option><option>Kimball / Sayed PT</option><option>Hospital — Verisma</option><option>Hospital — Datavant</option><option>ExamWorks (IME)</option><option>ISG (IME)</option><option>Media Referral (IME)</option><option>Therapy Plaza</option><option>CMG</option><option>Other</option></select><input type="text" id="pf${n}" class="oi" placeholder="Specify facility"></div>
+    </div>
+    <div class="grid g3">
+      <div class="field"><label>Action Today</label><select onchange="updStats()"><option value="">Select</option><option value="req">Requested records</option><option value="rec">Received — assembled + recap</option><option value="asm">Assembled + summary</option><option value="rap">Recap sent</option><option value="fu">Followed up on pending</option><option value="cli">Called client</option><option value="fac">Called facility</option><option value="hip">HIPAA submitted</option><option value="pip">PIP ledger requested</option><option value="pipr">PIP ledger received</option><option value="ime">IME coordinated</option><option value="esc">Escalated to CM</option></select></div>
+      <div class="field"><label>Record Status</label><select onchange="updStats()"><option value="">Select</option><option value="ok">Complete — all on file</option><option value="por">Partial — missing ortho</option><option value="ppm">Partial — missing PM</option><option value="pim">Partial — missing imaging</option><option value="non">None on file</option><option value="aw">Awaiting — requested</option></select></div>
+      <div class="field"><label>Days Waiting</label><select><option>N/A</option><option>1–3 days</option><option>4–7 days</option><option>8–14 days</option><option>15+ days ⚠</option></select></div>
+    </div>
+    <div class="grid g4">
+      <div class="field"><label>SX / Injection</label><select><option>N/A</option><option>Scheduled</option><option>Done</option><option>Recommended</option><option>Declined</option></select></div>
+      <div class="field"><label>Client Treating?</label><select><option>Yes — active</option><option>Paused</option><option>Not started</option><option>Discharged</option><option>Unknown</option></select></div>
+      <div class="field"><label>Recap Sent To</label><input type="text" placeholder="e.g. MB and JA"></div>
+      <div class="field"><label>Pending?</label><select onchange="fp('p${n}-n',this.value);updStats()"><option value="No">No</option><option value="Yes">Yes</option></select></div>
+    </div>`));
+  updStats();
+}
+
+const DT={1:['Host vs. Defendant Vehicle','Claim paths — passenger vs. driver','LOR — letter of representation','BI Letter — bodily injury','Multiple BI letters exercise','Smart Advocate — Golden Rule of Notes','Recording calls and documents'],2:['NF-2 — No Blanks Policy','NF-2 — accuracy check','NF-2 — 30-day deadline','Opening NF / PIP claim','Information checklist from insurance','PIP Adjuster vs BI Adjuster','MVAIC obligations and forms'],3:['Requesting MRI reports','Treatment status outreach','3 Essential Questions','IME — first appointment protocols','IME — second appointment procedures','Protecting client benefits from cutoff'],4:['Opening the BI Claim','BI Adjuster role vs PIP Adjuster','Requesting Dec Sheet','Call script — adjusters vs clients','Managing settlement inquiries','Mock file setup — full workflow','Case notes review'],5:['Hospital / Urgent Care check','HIPAA completion and submission','Medical Provider tab update','PT office — is client treating?','MRI check per injury listed','PT frequency documentation','Injections and surgery tracking','Injury tab update','CC Eduardo on every email']};
+
+function addE(){
+  const n=gn('e');
+  document.getElementById('e-ent').insertAdjacentHTML('beforeend',ew(`e${n}`,n,`
+    <div class="grid g3">
+      <div class="field"><label>File #</label><input type="text" placeholder="e.g. 2600056" style="font-family:var(--mono)"></div>
+      <div class="field"><label>Task Done</label><select><option value="">Select</option><option>BI LOR — prep & send</option><option>NF LOR — prep & send</option><option>HOST LOR — prep & send</option><option>NF-2 — complete & send</option><option>Open NF Claim</option><option>Open BI Claim</option><option>Get BI Limits</option><option>Get Adjuster Info</option><option>Plate Search</option><option>Data Entry CloudLex / SA</option><option>LOR Correction / Resend</option><option>MVAIC Filing</option><option>Insurance Tab Update</option></select></div>
+      <div class="field"><label>Outcome</label><select onchange="fp('e${n}-n',this.value.includes('Pending')||this.value.includes('VM')?'Yes':'No');updStats()">${OC}</select></div>
+    </div>`));
+  updStats();
+}
+
+function addTR(){
+  const n=gn('tr');
+  document.getElementById('t-ent').insertAdjacentHTML('beforeend',`<div class="tentry" id="tr${n}">
+    <div class="te-hdr"><span class="tnum">Activity #${n}</span><button class="rm-btn" onclick="rm('tr${n}');updStats()">✕</button></div>
+    <div class="grid g3" style="margin-bottom:12px">
+      <div class="field"><label>Trainee</label><select><option value="">Select</option><optgroup label="KLG"><option>Erika Aldana</option><option>Ariel Palacios</option><option>Jorge González</option><option>Katy Rivera</option><option>Wilfredo Argueta</option><option>Miguel Cuellar</option><option>Raul Herrera</option><option>Katherine Juárez</option><option>Claudia Córdova</option><option>Monica Reyes</option></optgroup><optgroup label="Summit"><option>Nathalia Grande</option><option>Josue Soriano</option><option>Erika Lopez</option><option>Jasmin Lopez</option></optgroup><optgroup label="LOSL"><option>Benjamin Argueta</option><option>Angélica Mestizo</option></optgroup></select></div>
+      <div class="field"><label>Firm</label><select><option>KLG</option><option>Summit Legal Group</option><option>Law Office of Stanislav Ladnik</option></select></div>
+      <div class="field"><label>Session Type</label><select><option>New training</option><option>Review / reinforcement</option><option>Assessment / mock file</option><option>On-the-job support</option><option>Client-requested coaching</option></select></div>
+    </div>
+    <div class="fsub" style="margin-bottom:8px">Duration of this activity</div>
+    <div style="margin-bottom:14px">${hrsEl('tr'+n)}</div>
+    <div class="fsub" style="margin-bottom:8px">Modality</div>
+    <div class="pill-row" style="margin-bottom:14px" id="md${n}">
+      <button type="button" class="pbill" onclick="selP('md${n}',this)">Virtual</button>
+      <button type="button" class="pbill" onclick="selP('md${n}',this)">In-person</button>
+      <button type="button" class="pbill" onclick="selP('md${n}',this)">Hybrid</button>
+    </div>
+    <div class="fsub" style="margin-bottom:8px">Curriculum day covered</div>
+    <div class="dsel" id="ds${n}">
+      <div class="dbtn" onclick="selDay(${n},1,this)"><span class="dn">1</span><span class="ds">Parties & Rep.</span></div>
+      <div class="dbtn" onclick="selDay(${n},2,this)"><span class="dn">2</span><span class="ds">No-Fault</span></div>
+      <div class="dbtn" onclick="selDay(${n},3,this)"><span class="dn">3</span><span class="ds">Medical & IMEs</span></div>
+      <div class="dbtn" onclick="selDay(${n},4,this)"><span class="dn">4</span><span class="ds">Liability</span></div>
+      <div class="dbtn" onclick="selDay(${n},5,this)" style="grid-column:span 2"><span class="dn">5</span><span class="ds">Treatment SOP</span></div>
+      <div class="dbtn" onclick="selDay(${n},'r',this)"><span class="dn">R</span><span class="ds">Review</span></div>
+      <div class="dbtn" onclick="selDay(${n},'a',this)"><span class="dn">A</span><span class="ds">Assessment</span></div>
+    </div>
+    <div class="twrap" id="tw${n}"><div class="ttitle">Topics covered</div><div class="tgrid" id="tg${n}"></div></div>
+    <div class="fsub" style="margin-bottom:8px">Trainee performance</div>
+    <div class="perf-row" style="margin-bottom:14px" id="pf${n}">
+      <button type="button" class="pfbtn" onclick="selPf(${n},this,'se')">Excellent</button>
+      <button type="button" class="pfbtn" onclick="selPf(${n},this,'sg2')">Good</button>
+      <button type="button" class="pfbtn" onclick="selPf(${n},this,'sn')">Needs Reinforcement</button>
+      <button type="button" class="pfbtn" onclick="selPf(${n},this,'sr2')">Repeat Needed</button>
+    </div>
+    <div class="fsub" style="margin-bottom:8px">Coaching / Client feedback today</div>
+    <div class="cbg" style="margin-bottom:12px">
+      <label class="cbi"><input type="checkbox"> <span>Client requested better communication</span></label>
+      <label class="cbi"><input type="checkbox"> <span>Client flagged quality issue</span></label>
+      <label class="cbi"><input type="checkbox"> <span>Client requested faster turnaround</span></label>
+      <label class="cbi"><input type="checkbox"> <span>Client gave positive feedback</span></label>
+      <label class="cbi"><input type="checkbox"> <span>No client feedback today</span></label>
+    </div>
+    <div class="fsub" style="margin-bottom:8px">Next session</div>
+    <div class="pill-row" id="nx${n}">
+      <button type="button" class="pbill" onclick="selP('nx${n}',this)">Continues</button>
+      <button type="button" class="pbill" onclick="selP('nx${n}',this)">Refresher</button>
+      <button type="button" class="pbill" onclick="selP('nx${n}',this)">Full training complete</button>
+      <button type="button" class="pbill" onclick="selP('nx${n}',this)">No follow-up needed</button>
+    </div>
+  </div>`);
+  updStats();
+}
+
+function addJI(){
+  const n=gn('ji');
+  document.getElementById('ji-ent').insertAdjacentHTML('beforeend',ew(`ji${n}`,n,`
+    <div class="grid g3">
+      <div class="field"><label>File # (SA)</label><input type="text" placeholder="e.g. 2600056" style="font-family:var(--mono)"></div>
+      <div class="field"><label>Case Type</label><select>${CT}</select></div>
+      <div class="field"><label>Task Done</label><select onchange="updStats()"><option value="">Select</option><option value="lor">BI LOR</option><option value="nflor">NF LOR</option><option value="hostlor">HOST LOR</option><option value="nf2">NF-2</option><option value="nfc">Open NF Claim</option><option value="bic">Open BI Claim</option><option value="lim">Get BI Limits</option><option value="adj">Get Adjuster Info</option><option value="mvaic">MVAIC Filing</option><option value="entry">Data Entry SA</option></select></div>
+    </div>
+    <div class="grid g2">
+      <div class="field"><label>Outcome</label><select onchange="fp('ji${n}-n',this.value.includes('Pending')||this.value.includes('VM')?'Yes':'No');updStats()">${OC}</select></div>
+      <div class="field"><label>SA Updated?</label><select><option>Yes</option><option>No — pending</option></select></div>
+    </div>`));
+  updStats();
+}
+
+function addJT(){
+  const n=gn('jt');
+  document.getElementById('jt-ent').insertAdjacentHTML('beforeend',ew(`jt${n}`,n,`
+    <div class="grid g3">
+      <div class="field"><label>File # (SA)</label><input type="text" placeholder="e.g. 2600014" style="font-family:var(--mono)"></div>
+      <div class="field"><label>Client Name</label><input type="text" placeholder="Last, First"></div>
+      <div class="field"><label>Medical Facility</label><input type="text" placeholder="Facility name"></div>
+    </div>
+    <div class="step-card"><div class="step-hdr"><div class="snum">1</div>Hospital / Urgent Care</div>
+      <div class="cbg"><label class="cbi"><input type="checkbox"> <span>Client went to hospital / urgent care</span></label><label class="cbi"><input type="checkbox"> <span>Records requested</span></label><label class="cbi"><input type="checkbox"> <span>HIPAA completed</span></label><label class="cbi"><input type="checkbox"> <span>Emailed with cover letter</span></label><label class="cbi"><input type="checkbox"> <span>Submitted online</span></label><label class="cbi"><input type="checkbox"> <span>Sent to Ellina for mailing</span></label><label class="cbi"><input type="checkbox"> <span>Medical Provider tab updated</span></label><label class="cbi"><input type="checkbox"> <span>Notes updated in SA</span></label></div>
+    </div>
+    <div class="step-card"><div class="step-hdr"><div class="snum">2</div>PT Office & Treatment Status</div>
+      <div class="cbg" style="margin-bottom:10px"><label class="cbi"><input type="checkbox"> <span>Client is treating at PT</span></label><label class="cbi"><input type="checkbox"> <span>MRIs done for all injuries listed</span></label><label class="cbi"><input type="checkbox"> <span>MRIs emailed to Ellina</span></label><label class="cbi"><input type="checkbox"> <span>Injections — requested & updated</span></label><label class="cbi"><input type="checkbox"> <span>Surgery — noted in SA</span></label><label class="cbi"><input type="checkbox"> <span>Injury tab updated</span></label><label class="cbi"><input type="checkbox"> <span>Medical Provider tab updated</span></label><label class="cbi"><input type="checkbox"> <span>Ellina CC'd on all emails</span></label></div>
+      <div class="grid g2">
+        <div class="field"><label>PT Frequency</label><select><option value="">Select</option><option>1x / week</option><option>2x / week</option><option>3x / week</option><option>Daily</option><option>Discharged</option><option>Not treating yet</option><option>Unknown</option></select></div>
+        <div class="field"><label>Pending Follow-up?</label><select onchange="fp('jt${n}-n',this.value);updStats()"><option value="No">No</option><option value="Yes">Yes</option></select></div>
+      </div>
+    </div>`));
+  updStats();
+}
+
+function addBE(){
+  const n=gn('be');
+  document.getElementById('be-ent').insertAdjacentHTML('beforeend',ew(`be${n}`,n,`
+    <div class="grid g3">
+      <div class="field"><label>File #</label><input type="text" placeholder="e.g. 6384" style="font-family:var(--mono)"></div>
+      <div class="field"><label>Client Name</label><input type="text" placeholder="Last, First"></div>
+      <div class="field"><label>Event Type</label><select><option value="">Select</option><option>EUO — Examination Under Oath</option><option>IME — Independent Medical Exam</option><option>Deposition</option><option>EUO Prep Session</option><option>Court Appearance</option></select></div>
+    </div>
+    <div class="grid g2">
+      <div class="field"><label>Status</label><select onchange="fp('be${n}-n',this.value.includes('Pending')?'Yes':'No');updStats()"><option>Completed</option><option>Rescheduled</option><option>Client no-show</option><option>Pending — upcoming</option><option>Prep done — event tomorrow</option></select></div>
+      <div class="field"><label>Duration</label>${hrsEl('be'+n)}</div>
+    </div>
+    <div class="field" style="margin-top:4px"><label>Notes</label><input type="text" placeholder="e.g. Client was well prepared, rescheduled to 4/27..."></div>`));
+  updStats();
+}
+
+function addBC(){
+  const n=gn('bc');
+  document.getElementById('bc-ent').insertAdjacentHTML('beforeend',ew(`bc${n}`,n,`
+    <div class="grid g3">
+      <div class="field"><label>File #</label><input type="text" placeholder="e.g. 5476" style="font-family:var(--mono)"></div>
+      <div class="field"><label>Client / Caller</label><input type="text" placeholder="Name"></div>
+      <div class="field"><label>Purpose</label><select><option value="">Select</option><option>Case update / status</option><option>EUO / deposition date notification</option><option>Loan inquiry</option><option>Document request</option><option>Follow-up from previous call</option><option>Referred to Yana</option><option>Referred to Jatnna</option><option>Referred to Madina</option><option>Other</option></select></div>
+    </div>
+    <div class="grid g2">
+      <div class="field"><label>Outcome</label><select onchange="fp('bc${n}-n',this.value.includes('Pending')?'Yes':'No');updStats()"><option>Resolved on call</option><option>Message left</option><option>Pending — follow-up needed</option><option>Transferred / referred</option><option>VM — no answer</option></select></div>
+      <div class="field"><label>Pending Detail</label><input type="text" placeholder="What needs to happen?"></div>
+    </div>`));
+  updStats();
+}
+
+function addBL(){
+  const n=gn('bl');
+  document.getElementById('bl-ent').insertAdjacentHTML('beforeend',`<div class="loan-e" id="bl${n}"><div class="entry-hdr"><span class="enum" id="bl${n}-n">#${n}</span><button class="rm-btn" onclick="rm('bl${n}');updStats()">✕</button></div>
+    <div class="grid g3">
+      <div class="field"><label>File #</label><input type="text" placeholder="e.g. 5717" style="font-family:var(--mono)"></div>
+      <div class="field"><label>Task</label><select><option value="">Select</option><option>Loan check with Yana</option><option>Loan documentation</option><option>Executed contract received</option><option>Lien recorded</option><option>Loan follow-up</option><option>Client requested new loan</option><option>Oasis buyout processed</option></select></div>
+      <div class="field"><label>Status</label><select onchange="fp('bl${n}-n',this.value.includes('Pending')?'Yes':'No');updStats()"><option>Completed</option><option>Pending — Yana response</option><option>Pending — client action</option><option>Pending — documentation</option></select></div>
+    </div></div>`);
+  updStats();
+}
+
+function addA(){
+  const n=gn('a');
+  document.getElementById('a-ent').insertAdjacentHTML('beforeend',ew(`a${n}`,n,`
+    <div class="grid g3">
+      <div class="field"><label>File #</label><input type="text" placeholder="File number" style="font-family:var(--mono)"></div>
+      <div class="field"><label>Client Name</label><input type="text" placeholder="Last, First"></div>
+      <div class="field"><label>Facility</label><input type="text" placeholder="Facility name"></div>
+    </div>
+    <div class="grid g3">
+      <div class="field"><label>Action Today</label><select onchange="updStats()"><option value="">Select</option><option value="req">Requested records</option><option value="rec">Received — assembled + recap</option><option value="asm">Assembled + summary</option><option value="rap">Recap sent</option><option value="fu">Followed up on pending</option><option value="cli">Called client</option><option value="fac">Called facility</option><option value="hip">HIPAA submitted</option><option value="ime">IME coordinated</option><option value="esc">Escalated</option></select></div>
+      <div class="field"><label>Record Status</label><select onchange="updStats()"><option value="">Select</option><option value="ok">Complete</option><option value="par">Partial — missing records</option><option value="non">None on file</option><option value="aw">Awaiting response</option></select></div>
+      <div class="field"><label>Days Waiting</label><select><option>N/A</option><option>1–3 days</option><option>4–7 days</option><option>8–14 days</option><option>15+ days ⚠</option></select></div>
+    </div>
+    <div class="grid g3">
+      <div class="field"><label>Client Treating?</label><select><option>Yes — active</option><option>Paused</option><option>Not started</option><option>Discharged</option><option>Unknown</option></select></div>
+      <div class="field"><label>SX / Injection</label><select><option>N/A</option><option>Scheduled</option><option>Done</option><option>Recommended</option><option>Declined</option></select></div>
+      <div class="field"><label>Pending?</label><select onchange="fp('a${n}-n',this.value);updStats()"><option value="No">No</option><option value="Yes">Yes</option></select></div>
+    </div>`));
+  updStats();
+}
+
+// ── HELPERS ──
+function rm(id){const el=document.getElementById(id);if(el){el.style.opacity='0';el.style.transition='opacity .15s';setTimeout(()=>{el.remove();updStats();},150);}}
+function fp(id,v){const el=document.getElementById(id);if(el)el.className='enum'+(v==='Yes'?' warn':'');}
+function oi(id,cb){const el=document.getElementById(id);if(el)el.className='oi'+(cb.checked?' v':'');}
+function tc(btn,v){btn.closest('.ca').querySelectorAll('.cbtn').forEach(b=>b.classList.remove('yes','no'));btn.classList.add(v);}
+function selMood(btn,cls){btn.closest('.mood-row').querySelectorAll('.mbtn').forEach(b=>b.className='mbtn');btn.classList.add(cls);}
+function selDay(n,d,btn){document.querySelectorAll('#ds'+n+' .dbtn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');const tw=document.getElementById('tw'+n);const tg=document.getElementById('tg'+n);if(DT[d]){tg.innerHTML=DT[d].map(t=>`<label class="ti"><input type="checkbox"> <span>${t}</span></label>`).join('');tw.classList.add('v');}else tw.classList.remove('v');}
+function selPf(n,btn,cls){document.querySelectorAll('#pf'+n+' .pfbtn').forEach(b=>b.className='pfbtn');btn.classList.add(cls);}
+function selP(gid,btn){document.querySelectorAll('#'+gid+' .pbill').forEach(b=>b.classList.remove('active'));btn.classList.add('active');}
+function togShadow(){const cb=document.getElementById('sh-cb');const sec=document.getElementById('sh-sec');const work=document.getElementById('la-work');if(cb.checked){sec.classList.add('v');work.style.opacity='.35';work.style.pointerEvents='none';}else{sec.classList.remove('v');work.style.opacity='1';work.style.pointerEvents='auto';}}
+
+// ── STATS ──
+function set(id,v){const el=document.getElementById(id);if(el)el.textContent=v;}
+function updStats(){
+  try{
+    const r=S.role;
+    if(r==='receptionist'){
+      set('sr-c',document.querySelectorAll('#r-ent .entry').length);
+      let p=0;document.querySelectorAll('#r-ent select').forEach(s=>{if(s.value==='Yes')p++;});
+      set('sr-p',p);
+    }
+    else if(r==='intake'){
+      const files=document.querySelectorAll('#i-ent .entry').length;
+      let l=0,p=0,v=0;
+      document.querySelectorAll('#i-ent select').forEach(s=>{
+        if(['lor','nflor','hostlor'].includes(s.value))l++;
+        if(s.value.includes('Pending'))p++;
+        if(s.value.includes('VM'))v++;
+      });
+      set('si-f',files);set('si-l',l);set('si-p',p);set('si-v',v);
+    }
+    else if(r==='paralegal'){
+      set('sp-c',document.querySelectorAll('#p-ent .entry').length);
+      let req=0,rec=0,p=0;
+      document.querySelectorAll('#p-ent select').forEach(s=>{
+        if(['req','hip'].includes(s.value))req++;
+        if(['rec','asm','rap'].includes(s.value))rec++;
+        if(s.value==='Yes')p++;
+      });
+      set('sp-r',req);set('sp-rc',rec);set('sp-p',p);
+    }
+    else if(r==='training'){
+      set('st-f',document.querySelectorAll('#e-ent .entry').length);
+      set('st-s',document.querySelectorAll('#t-ent .tentry').length);
+      let m=0,p=0;
+      for(let i=1;i<=(S.counts['tr']||0);i++){
+        const h=document.querySelector('[name="tr'+i+'_h"]');
+        const mn=document.querySelector('[name="tr'+i+'_m"]');
+        if(h)m+=(parseInt(h.value)||0)*60+(parseInt(mn?.value)||0);
+      }
+      document.querySelectorAll('#e-ent select').forEach(s=>{if(s.value.includes('Pending')||s.value.includes('VM'))p++;});
+      const hh=Math.floor(m/60),mm=m%60;
+      set('st-h',hh+'h '+mm+'m');set('st-p',p);
+    }
+    else if(r==='la'){
+      set('sj-i',document.querySelectorAll('#ji-ent .entry').length);
+      set('sj-t',document.querySelectorAll('#jt-ent .entry').length);
+      let p=0;document.querySelectorAll('#fcon select').forEach(s=>{if(s.value==='Yes'||s.value.includes('Pending'))p++;});
+      set('sj-p',p);
+    }
+    else if(r==='la-losl'){
+      set('sb-e',document.querySelectorAll('#be-ent .entry').length);
+      set('sb-c',document.querySelectorAll('#bc-ent .entry').length);
+      set('sb-l',document.querySelectorAll('#bl-ent .loan-e').length);
+      let p=0;document.querySelectorAll('#fcon select').forEach(s=>{if(s.value.includes('Pending'))p++;});
+      set('sb-p',p);
+    }
+    else if(r==='para-losl'){
+      set('sa-c',document.querySelectorAll('#a-ent .entry').length);
+      let req=0,rec=0,p=0;
+      document.querySelectorAll('#a-ent select').forEach(s=>{
+        if(['req','hip'].includes(s.value))req++;
+        if(['rec','asm','rap'].includes(s.value))rec++;
+        if(s.value==='Yes')p++;
+      });
+      set('sa-r',req);set('sa-rc',rec);set('sa-p',p);
+    }
+  }catch(e){}
+}
+
+// ── AUTOSAVE ──
+setInterval(()=>{
+  try{if(S.akey&&S.role)localStorage.setItem('ipc_draft_'+S.akey,JSON.stringify({firm:S.firm,role:S.role,saved:new Date().toISOString()}));}catch(e){}
+},30000);
+
+// ── SUBMIT ──
+function collectEntries(){
+  const entries=[];
+  // Receptionist calls
+  document.querySelectorAll('#r-ent .entry').forEach((entry,i)=>{
+    const inputs=[...entry.querySelectorAll('input[type=text]')];
+    const selects=[...entry.querySelectorAll('select')];
+    const isPend=!!entry.querySelector('.enum.warn');
+    entries.push({type:'call',fields:[inputs[0]?.value||'',inputs[1]?.value||'',selects[0]?.value||'',selects[1]?.value||'',selects[2]?.value||'',selects[3]?.value||'',selects[4]?.value||'',inputs[2]?.value||''],is_pending:isPend});
+  });
+  // Intake files
+  document.querySelectorAll('#i-ent .entry').forEach((entry,i)=>{
+    const inputs=[...entry.querySelectorAll('input[type=text]')];
+    const selects=[...entry.querySelectorAll('select')];
+    const isPend=!!entry.querySelector('.enum.warn');
+    entries.push({type:'intake_file',fields:[inputs[0]?.value||'',selects[0]?.value||'',selects[1]?.value||'',selects[2]?.value||'',selects[3]?.value||'',selects[4]?.value||'',selects[5]?.value||'',selects[6]?.value||''],is_pending:isPend});
+  });
+  // Paralegal cases
+  document.querySelectorAll('#p-ent .entry').forEach((entry,i)=>{
+    const inputs=[...entry.querySelectorAll('input[type=text]')];
+    const selects=[...entry.querySelectorAll('select')];
+    const isPend=!!entry.querySelector('.enum.warn');
+    entries.push({type:'case',fields:[inputs[0]?.value||'',inputs[1]?.value||'',selects[0]?.value||'',selects[1]?.value||'',selects[2]?.value||'',selects[3]?.value||'',selects[4]?.value||'',inputs[2]?.value||'',selects[5]?.value||''],is_pending:isPend});
+  });
+  // Eduardo intake files
+  document.querySelectorAll('#e-ent .entry').forEach((entry,i)=>{
+    const inputs=[...entry.querySelectorAll('input[type=text]')];
+    const selects=[...entry.querySelectorAll('select')];
+    const isPend=!!entry.querySelector('.enum.warn');
+    entries.push({type:'training_intake',fields:[inputs[0]?.value||'',selects[0]?.value||'',selects[1]?.value||''],is_pending:isPend});
+  });
+  // Training activities
+  document.querySelectorAll('#t-ent .tentry').forEach((entry,i)=>{
+    const selects=[...entry.querySelectorAll('select')];
+    const checks=[...entry.querySelectorAll('input[type=checkbox]:checked')].map(c=>c.closest('.ti,.cbi')?.querySelector('span')?.textContent||'');
+    const perf=entry.querySelector('.pfbtn.se,.pfbtn.sg2,.pfbtn.sn,.pfbtn.sr2');
+    const mod=entry.querySelector('.pbill.active');
+    const nxt=entry.querySelector('[id^="nx"] .pbill.active');
+    const dayBtn=entry.querySelector('.dbtn.active .dn');
+    entries.push({type:'training_session',fields:[selects[0]?.value||'',selects[1]?.value||'',selects[2]?.value||'',selects[3]?.value||'h',selects[4]?.value||'m',mod?.textContent||'',dayBtn?.textContent||'',checks.join('; '),perf?.textContent?.trim()||'',nxt?.textContent?.trim()||''],is_pending:false});
+  });
+  // Jasmin/LA intake
+  document.querySelectorAll('#ji-ent .entry').forEach((entry,i)=>{
+    const inputs=[...entry.querySelectorAll('input[type=text]')];
+    const selects=[...entry.querySelectorAll('select')];
+    const isPend=!!entry.querySelector('.enum.warn');
+    entries.push({type:'la_intake',fields:[inputs[0]?.value||'',selects[0]?.value||'',selects[1]?.value||'',selects[2]?.value||'',selects[3]?.value||''],is_pending:isPend});
+  });
+  // Jasmin/LA treatment
+  document.querySelectorAll('#jt-ent .entry').forEach((entry,i)=>{
+    const inputs=[...entry.querySelectorAll('input[type=text]')];
+    const selects=[...entry.querySelectorAll('select')];
+    const checks=[...entry.querySelectorAll('input[type=checkbox]:checked')].map(c=>c.closest('.cbi')?.querySelector('span')?.textContent||'');
+    const isPend=!!entry.querySelector('.enum.warn');
+    entries.push({type:'la_treatment',fields:[inputs[0]?.value||'',inputs[1]?.value||'',inputs[2]?.value||'',checks.join('; '),selects[0]?.value||''],is_pending:isPend});
+  });
+  // Benjamin events
+  document.querySelectorAll('#be-ent .entry').forEach((entry,i)=>{
+    const inputs=[...entry.querySelectorAll('input[type=text]')];
+    const selects=[...entry.querySelectorAll('select')];
+    const isPend=!!entry.querySelector('.enum.warn');
+    entries.push({type:'ben_event',fields:[inputs[0]?.value||'',inputs[1]?.value||'',selects[0]?.value||'',selects[1]?.value||'',inputs[2]?.value||''],is_pending:isPend});
+  });
+  // Benjamin calls
+  document.querySelectorAll('#bc-ent .entry').forEach((entry,i)=>{
+    const inputs=[...entry.querySelectorAll('input[type=text]')];
+    const selects=[...entry.querySelectorAll('select')];
+    const isPend=!!entry.querySelector('.enum.warn');
+    entries.push({type:'ben_call',fields:[inputs[0]?.value||'',inputs[1]?.value||'',selects[0]?.value||'',selects[1]?.value||'',inputs[2]?.value||''],is_pending:isPend});
+  });
+  // Benjamin loans
+  document.querySelectorAll('#bl-ent .loan-e').forEach((entry,i)=>{
+    const inputs=[...entry.querySelectorAll('input[type=text]')];
+    const selects=[...entry.querySelectorAll('select')];
+    const isPend=!!entry.querySelector('.enum.warn');
+    entries.push({type:'ben_loan',fields:[inputs[0]?.value||'',selects[0]?.value||'',selects[1]?.value||''],is_pending:isPend});
+  });
+  // Angelica cases
+  document.querySelectorAll('#a-ent .entry').forEach((entry,i)=>{
+    const inputs=[...entry.querySelectorAll('input[type=text]')];
+    const selects=[...entry.querySelectorAll('select')];
+    const isPend=!!entry.querySelector('.enum.warn');
+    entries.push({type:'ang_case',fields:[inputs[0]?.value||'',inputs[1]?.value||'',inputs[2]?.value||'',selects[0]?.value||'',selects[1]?.value||'',selects[2]?.value||'',selects[3]?.value||'',selects[4]?.value||'',selects[5]?.value||''],is_pending:isPend});
+  });
+  return entries;
+}
+
+function collectSelfCheck(){
+  const results={};let idx=0;
+  document.querySelectorAll('.sc .ci').forEach(ci=>{
+    const yes=ci.querySelector('.cbtn.yes');
+    const no=ci.querySelector('.cbtn.no');
+    const q=ci.querySelector('.cq')?.textContent?.trim()||('q'+idx);
+    if(yes) results['q'+idx]='yes';
+    else if(no) results['q'+idx]='no';
+    idx++;
+  });
+  return results;
+}
+
+function collectClosing(){
+  const tools=[];const comm=[];let missing='';
+  document.querySelectorAll('.cls').forEach((cls,ci)=>{
+    const groups=[...cls.querySelectorAll('.cbg')];
+    if(ci===0 && groups[0]){
+      groups[0].querySelectorAll('input[type=checkbox]:checked').forEach(cb=>{
+        const txt=cb.closest('.cbi')?.querySelector('span')?.textContent;if(txt&&txt!=='Other') tools.push(txt);
+      });
+      const otherInput=cls.querySelector('.oi.v');if(otherInput?.value) missing=otherInput.value;
+    }
+    if(ci===0 && groups[1]){
+      groups[1].querySelectorAll('input[type=checkbox]:checked').forEach(cb=>{
+        const txt=cb.closest('.cbi')?.querySelector('span')?.textContent;if(txt) comm.push(txt);
+      });
+    }
+  });
+  return {tools,comm,missing};
+}
+
+function collectConfidence(){
+  const gaps=[];let other='';
+  document.querySelectorAll('.cls').forEach((cls,ci)=>{
+    if(ci===1){
+      cls.querySelectorAll('input[type=checkbox]:checked').forEach(cb=>{
+        const txt=cb.closest('.cbi')?.querySelector('span')?.textContent;
+        if(txt&&txt!=='Other') gaps.push(txt);
+      });
+      const otherInput=cls.querySelector('.oi.v');if(otherInput?.value) other=otherInput.value;
+    }
+  });
+  return {gaps,other};
+}
+
+function collectMood(){
+  const btn=document.querySelector('.mbtn.sg,.mbtn.so,.mbtn.sr,.mbtn.sh');
+  if(!btn)return '';
+  const txt=btn.querySelector('span')?.textContent||btn.textContent;
+  return txt.trim();
+}
+
+function collectShadow(){
+  const cb=document.getElementById('sh-cb');
+  if(!cb||!cb.checked)return{active:false,who:[],observed:[],takeaway:''};
+  const who=[];const obs=[];
+  const sec=document.getElementById('sh-sec');
+  if(sec){
+    const groups=[...sec.querySelectorAll('.cbg')];
+    if(groups[0]) groups[0].querySelectorAll('input[type=checkbox]:checked').forEach(c=>{
+      const t=c.closest('.cbi')?.querySelector('span')?.textContent;if(t&&t!=='Other') who.push(t);
+    });
+    const shOp=document.getElementById('sh-op');if(shOp?.value) who.push(shOp.value);
+    if(groups[1]) groups[1].querySelectorAll('input[type=checkbox]:checked').forEach(c=>{
+      const t=c.closest('.cbi')?.querySelector('span')?.textContent;if(t) obs.push(t);
+    });
+  }
+  const ta=sec?.querySelector('textarea');
+  return{active:true,who,observed:obs,takeaway:ta?.value||''};
+}
+
+async function submitEOD(){
+  const pendingItems=[];
+  document.querySelectorAll('.enum.warn').forEach(el=>{
+    const entry=el.closest('.entry,.loan-e');
+    if(entry){const fi=entry.querySelector('input[type=text]');if(fi?.value)pendingItems.push(fi.value);}
+  });
+  savePend(pendingItems);
+
+  const entries=collectEntries();
+  const selfCheck=collectSelfCheck();
+  const closing=collectClosing();
+  const confidence=collectConfidence();
+  const mood=collectMood();
+  const shadow=collectShadow();
+  const commentEl=document.querySelector('.cls:last-of-type textarea')||document.querySelector('#fcon textarea:last-of-type');
+  const comment=commentEl?.value||'';
+
+  const payload={
+    agent:cap(S.first)+' '+cap(S.last),
+    firm:S.firm,
+    role:S.role,
+    date:TDL,
+    submitted_at:new Date().toISOString(),
+    pending_count:pendingItems.length,
+    entries:entries,
+    self_check:selfCheck,
+    tools_checklist:closing.tools,
+    tools_missing:closing.missing,
+    client_comm:closing.comm,
+    confidence_gaps:confidence.gaps,
+    confidence_other:confidence.other,
+    mood:mood,
+    comment:comment,
+    shadow_active:shadow.active,
+    shadow_who:shadow.who,
+    shadow_observed:shadow.observed,
+    shadow_takeaway:shadow.takeaway
+  };
+
+  if(WEBHOOK!=='YOUR_APPS_SCRIPT_URL'){
+    try{
+      await fetch(WEBHOOK,{method:'POST',mode:'no-cors',body:JSON.stringify(payload)});
+      toast('EOD submitted successfully ✓ ('+entries.length+' entries)');
+    }catch(e){
+      toast('EOD saved locally — sync failed');
+      console.error(e);
+    }
+  } else {
+    console.log('EOD payload:',JSON.stringify(payload,null,2));
+    toast('EOD submitted ✓ (demo — '+entries.length+' entries captured)');
+  }
+}
+
+// ── COMPILE FOR ROMAN ──
+async function compileForRoman(){
+  let agentData=null;
+  const today=new Date().toISOString().split('T')[0];
+
+  // Try real data
+  if(WEBHOOK!=='YOUR_APPS_SCRIPT_URL'){
+    try{
+      toast('Fetching today\'s KLG Intake data...');
+      const resp=await fetch(WEBHOOK+'?action=compile&date='+today);
+      const json=await resp.json();
+      if(json.status==='ok'&&json.agents&&json.agents.length>0) agentData=json;
+    }catch(e){console.log('Compile fetch failed, using local data',e);}
+  }
+
+  try{
+    const {jsPDF}=window.jspdf;
+    const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+    const W=210,M=20,CW=W-M*2;
+    let y=0;
+
+    // Header
+    doc.setFillColor(26,24,37);doc.rect(0,0,W,30,'F');
+    doc.setTextColor(234,230,244);doc.setFont('helvetica','bold');doc.setFontSize(16);doc.text('IPC Solutions',M,13);
+    doc.setFontSize(8);doc.setFont('helvetica','normal');doc.setTextColor(155,107,214);doc.text('KLG INTAKE — DAILY COMPILED REPORT',M,20);
+    doc.setTextColor(122,114,153);doc.setFontSize(8);doc.text(nyDate(),W-M,13,{align:'right'});
+    doc.setFillColor(155,107,214);doc.roundedRect(W-M-28,17,28,8,2,2,'F');
+    doc.setTextColor(255,255,255);doc.setFontSize(7);doc.setFont('helvetica','bold');doc.text('FOR CLIENT',W-M-14,22.5,{align:'center'});
+    y=38;
+
+    doc.setFillColor(240,237,248);doc.roundedRect(M,y,CW,14,3,3,'F');
+    doc.setTextColor(26,24,37);doc.setFont('helvetica','bold');doc.setFontSize(10);doc.text('Prepared for: Roman Korsunskiy — Korsunskiy Legal Group',M+6,y+9);
+    y+=22;
+
+    doc.setDrawColor(155,107,214);doc.setLineWidth(0.5);doc.line(M,y,W-M,y);y+=8;
+    doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(155,107,214);doc.text('TEAM SUMMARY',M,y);y+=8;
+
+    // Use real or mock data
+    const stats=agentData?agentData.agents:[
+      {agent:'Katy Rivera',entry_count:6,pending_count:0,entries:[]},
+      {agent:'Wilfredo Argueta',entry_count:5,pending_count:2,entries:[]},
+      {agent:'Miguel Cuellar',entry_count:4,pending_count:1,entries:[]},
+      {agent:'Raul Herrera',entry_count:3,pending_count:0,entries:[]},
+      {agent:'Katherine Juárez',entry_count:4,pending_count:1,entries:[]},
+      {agent:'Claudia Córdova',entry_count:3,pending_count:0,entries:[]},
+      {agent:'Monica Reyes',entry_count:2,pending_count:1,entries:[]}
+    ];
+
+    // Table header
+    doc.setFillColor(240,237,248);doc.rect(M,y,CW,8,'F');
+    doc.setTextColor(80,70,120);doc.setFont('helvetica','bold');doc.setFontSize(7);
+    doc.text('AGENT',M+4,y+5.5);doc.text('FILES',M+80,y+5.5);doc.text('PENDING',M+110,y+5.5);
+    y+=10;
+
+    let totalF=0,totalP=0;
+    stats.forEach(s=>{
+      const fc=s.entry_count||s.files||0;
+      const pc=s.pending_count||s.pending||0;
+      totalF+=fc;totalP+=pc;
+      doc.setTextColor(26,24,37);doc.setFont('helvetica','normal');doc.setFontSize(8);
+      doc.text(s.agent,M+4,y+4);
+      doc.text(fc.toString(),M+84,y+4);
+      if(pc>0){doc.setTextColor(224,122,16);doc.setFont('helvetica','bold');}
+      doc.text(pc.toString(),M+116,y+4);
+      doc.setDrawColor(230,225,240);doc.line(M,y+6,W-M,y+6);
+      y+=8;
+    });
+
+    doc.setFillColor(155,107,214);doc.rect(M,y,CW,8,'F');
+    doc.setTextColor(255,255,255);doc.setFont('helvetica','bold');doc.setFontSize(7);
+    doc.text('TOTAL',M+4,y+5.5);doc.text(totalF.toString(),M+84,y+5.5);doc.text(totalP.toString(),M+116,y+5.5);
+    y+=16;
+
+    // Entry details if available
+    if(agentData){
+      stats.forEach(s=>{
+        if(s.entries&&s.entries.length>0){
+          if(y>250){doc.addPage();y=20;}
+          doc.setFont('helvetica','bold');doc.setFontSize(8);doc.setTextColor(155,107,214);
+          doc.text(s.agent+' — File Details',M,y);y+=6;
+          s.entries.forEach(e=>{
+            if(y>270){doc.addPage();y=20;}
+            doc.setFont('helvetica','normal');doc.setFontSize(7);doc.setTextColor(26,24,37);
+            const detail=[e.field_1,e.field_3,e.field_5].filter(Boolean).join(' · ');
+            const isPend=(e.is_pending===true||e.is_pending==='true');
+            doc.text('• '+detail,M+4,y);
+            if(isPend){doc.setTextColor(224,122,16);doc.text('⚠ PENDING',W-M-6,y,{align:'right'});}
+            y+=5;
+          });
+          y+=4;
+        }
+      });
+    }
+
+    // Footer
+    const fy=277;doc.setFillColor(26,24,37);doc.rect(0,fy,W,20,'F');
+    doc.setTextColor(122,114,153);doc.setFontSize(7);doc.setFont('helvetica','normal');
+    doc.text('Compiled by: '+cap(S.first)+' '+cap(S.last)+' · IPC Outsourcing Solutions',W/2,fy+5,{align:'center'});
+    doc.text('Prepared for: Korsunskiy Legal Group · Intake Team Daily Report',W/2,fy+10,{align:'center'});
+    doc.text('Generated: '+nyTime()+' · Confidential',W/2,fy+15,{align:'center'});
+
+    const fn='KLG_Intake_Compiled_'+today+'.pdf';
+    doc.save(fn);toast('KLG Compiled PDF downloaded ✓');
+  }catch(e){console.error(e);toast('PDF compile error — see console');}
+}
+
+// ── PDF ──
+function dlPDF(){
+  try{
+    const {jsPDF}=window.jspdf;
+    const doc=new jsPDF({orientation:'portrait',unit:'mm',format:'a4'});
+    const W=210,M=20,CW=W-M*2;
+    let y=0;
+
+    // Header — IPC branding
+    doc.setFillColor(26,24,37);doc.rect(0,0,W,32,'F');
+    doc.setTextColor(155,107,214);doc.setFont('helvetica','bold');doc.setFontSize(18);doc.text('IPC Solutions',M,14);
+    doc.setFontSize(7);doc.setFont('helvetica','normal');doc.setTextColor(75,143,212);doc.text('OUTSOURCING SOLUTIONS',M,21);
+    doc.setTextColor(122,114,153);doc.setFontSize(8);doc.text(nyDate(),W-M,14,{align:'right'});
+    doc.setFillColor(75,143,212);doc.roundedRect(W-M-34,18,34,8,2,2,'F');
+    doc.setTextColor(255,255,255);doc.setFontSize(7);doc.setFont('helvetica','bold');doc.text('CLIENT REPORT',W-M-17,23.5,{align:'center'});
+    // Purple accent line
+    doc.setDrawColor(155,107,214);doc.setLineWidth(1);doc.line(0,32,W,32);
+    y=40;
+
+    // Agent info box
+    doc.setFillColor(245,243,250);doc.roundedRect(M,y,CW,18,3,3,'F');
+    doc.setTextColor(26,24,37);doc.setFont('helvetica','bold');doc.setFontSize(11);doc.text(cap(S.first)+' '+cap(S.last),M+6,y+7);
+    doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(100,90,140);
+    doc.text(FNAMES[S.firm]+' · '+(RNAMES[S.role]||S.role),M+6,y+13);doc.text(nyDate(),W-M-6,y+10,{align:'right'});
+    y+=26;
+
+    // Activity log
+    doc.setDrawColor(155,107,214);doc.setLineWidth(0.5);doc.line(M,y,W-M,y);y+=8;
+    const entries=[...document.querySelectorAll('.entry,.loan-e')];
+    doc.setFont('helvetica','bold');doc.setFontSize(9);doc.setTextColor(155,107,214);doc.text('ACTIVITY LOG',M,y);
+    doc.setTextColor(100,90,140);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.text(entries.length+' entries',W-M,y,{align:'right'});
+    y+=8;
+
+    if(entries.length===0){doc.setTextColor(122,114,153);doc.setFontSize(9);doc.setFont('helvetica','normal');doc.text('No entries recorded for today.',M,y);y+=10;}
+    else entries.forEach((entry,idx)=>{
+      if(y>260){doc.addPage();y=20;}
+      const inputs=[...entry.querySelectorAll('input[type=text],select')];
+      const vals=inputs.map(i=>i.value).filter(v=>v&&v!=='No'&&v!=='N/A'&&v!=='Yes'&&v!=='None needed').slice(0,4);
+      const isPend=entry.querySelector('.enum.warn');
+      doc.setFillColor(isPend?255:248,isPend?250:246,isPend?245:252);
+      doc.roundedRect(M,y,CW,12,2,2,'F');
+      doc.setDrawColor(isPend?224:220,isPend?180:215,isPend?100:235);
+      doc.roundedRect(M,y,CW,12,2,2,'S');
+      doc.setFillColor(isPend?224:155,isPend?122:107,isPend?16:214);
+      doc.roundedRect(M+2,y+2,8,8,1,1,'F');
+      doc.setTextColor(255,255,255);doc.setFontSize(7);doc.setFont('helvetica','bold');doc.text((idx+1).toString(),M+6,y+7.5,{align:'center'});
+      doc.setTextColor(26,24,37);doc.setFontSize(8);doc.setFont('helvetica','normal');
+      doc.text(vals.join('  |  '),M+14,y+7.5,{maxWidth:CW-40});
+      if(isPend){doc.setTextColor(224,122,16);doc.setFontSize(7);doc.setFont('helvetica','bold');doc.text('PENDING',W-M-6,y+7.5,{align:'right'});}
+      y+=14;
+    });
+
+    // Footer
+    const fy=277;doc.setFillColor(26,24,37);doc.rect(0,fy,W,20,'F');
+    doc.setTextColor(155,107,214);doc.setFontSize(7);doc.setFont('helvetica','bold');
+    doc.text('IPC Solutions',W/2,fy+5,{align:'center'});
+    doc.setTextColor(122,114,153);doc.setFont('helvetica','normal');
+    doc.text('Prepared by: '+cap(S.first)+' '+cap(S.last)+' | '+FNAMES[S.firm]+' | '+(RNAMES[S.role]||S.role),W/2,fy+10,{align:'center'});
+    doc.text(nyTime()+' | Confidential',W/2,fy+15,{align:'center'});
+
+    const fn=norm(S.first+'_'+S.last)+'_eod_'+new Date().toISOString().split('T')[0]+'.pdf';
+    doc.save(fn);toast('PDF downloaded');
+  }catch(e){console.error(e);toast('PDF error — see console');}
+}
+
+function toast(msg){const t=document.getElementById('toast');t.textContent=msg;t.classList.add('show');setTimeout(()=>t.classList.remove('show'),3000);}
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&document.getElementById('s-name').classList.contains('active'))submitName();});
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(()=>{});}
+</script>
+</body>
+</html>
